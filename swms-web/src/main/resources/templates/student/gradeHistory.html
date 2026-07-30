@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='历史成绩记录'">
+<head>
+    <meta charset="UTF-8">
+    <title>历史成绩记录</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .gpa-summary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+        }
+        .gpa-summary .item { text-align: center; }
+        .gpa-summary .item .label { font-size: 12px; opacity: 0.9; margin-bottom: 4px; }
+        .gpa-summary .item .value { font-size: 24px; font-weight: bold; }
+        .gpa-summary .item .value.big { font-size: 32px; }
+        .toolbar { margin-bottom: 15px; display: flex; gap: 10px; }
+        .toolbar a {
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            font-size: 14px;
+        }
+        .btn-back { background-color: #95a5a6; }
+        .btn-export { background-color: #27ae60; }
+        .btn-current { background-color: #667eea; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #11998e; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .score { font-weight: bold; }
+        .score-pass { color: #27ae60; }
+        .score-fail { color: #e74c3c; }
+        .status-badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; }
+        .status-1 { background-color: #27ae60; color: white; }
+        .status-0 { background-color: #f39c12; color: white; }
+        .status-2 { background-color: #e74c3c; color: white; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .appeal-info {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+        .appeal-1 { background-color: #fff3cd; color: #856404; }
+        .appeal-2 { background-color: #d4edda; color: #155724; }
+        .appeal-3 { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>📋 历史成绩记录</h2>
+    
+    <div class="gpa-summary">
+        <div class="item">
+            <div class="label">累计GPA</div>
+            <div class="value big" th:text="${gpaInfo.gpa}">0.00</div>
+        </div>
+        <div class="item">
+            <div class="label">已修学分</div>
+            <div class="value" th:text="${gpaInfo.earnedCredit}">0</div>
+        </div>
+        <div class="item">
+            <div class="label">总学分</div>
+            <div class="value" th:text="${gpaInfo.totalCredit}">0</div>
+        </div>
+        <div class="item">
+            <div class="label">已修课程</div>
+            <div class="value" th:text="${gpaInfo.courseCount}">0</div>
+        </div>
+        <div class="item">
+            <div class="label">未通过</div>
+            <div class="value" th:text="${gpaInfo.failCount}">0</div>
+        </div>
+    </div>
+    
+    <div class="toolbar">
+        <a href="/student/exportGrade" class="btn-export">📥 导出成绩</a>
+        <a href="/student/gradeList" class="btn-current">📊 当前成绩</a>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>课程名称</th>
+                <th>课程编号</th>
+                <th>授课教师</th>
+                <th>平时成绩</th>
+                <th>期末成绩</th>
+                <th>综合成绩</th>
+                <th>状态</th>
+                <th>申诉状态</th>
+                <th>创建时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(gradeList)}">
+                <td colspan="10" class="empty-msg">暂无成绩记录</td>
+            </tr>
+            <tr th:each="grade, stat : ${gradeList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${grade.courseName}"></td>
+                <td th:text="${grade.courseNo}"></td>
+                <td th:text="${grade.teacherName}"></td>
+                <td class="score"
+                    th:classappend="${grade.dailyScore != null and grade.dailyScore >= 60} ? 'score-pass' : 
+                                     (${grade.dailyScore != null} ? 'score-fail' : '')"
+                    th:text="${grade.dailyScore} != null ? ${grade.dailyScore} : '-'">-</td>
+                <td class="score"
+                    th:classappend="${grade.finalScore != null and grade.finalScore >= 60} ? 'score-pass' : 
+                                     (${grade.finalScore != null} ? 'score-fail' : '')"
+                    th:text="${grade.finalScore} != null ? ${grade.finalScore} : '-'">-</td>
+                <td class="score"
+                    th:classappend="${grade.totalScore != null and grade.totalScore >= 60} ? 'score-pass' : 
+                                     (${grade.totalScore != null} ? 'score-fail' : '')"
+                    th:text="${grade.totalScore} != null ? ${grade.totalScore} : '-'">-</td>
+                <td>
+                    <span th:if="${grade.status == 1}" class="status-badge status-1">已发布</span>
+                    <span th:if="${grade.status == 0}" class="status-badge status-0">待审核</span>
+                    <span th:if="${grade.status == 2}" class="status-badge status-2">已驳回</span>
+                </td>
+                <td>
+                    <span th:if="${grade.appealStatus == 0}">-</span>
+                    <span th:if="${grade.appealStatus == 1}" class="appeal-info appeal-1">申诉中</span>
+                    <span th:if="${grade.appealStatus == 2}" class="appeal-info appeal-2">申诉通过</span>
+                    <span th:if="${grade.appealStatus == 3}" class="appeal-info appeal-3">申诉驳回</span>
+                </td>
+                <td th:text="${#temporals.format(grade.createTime, 'yyyy-MM-dd')}"></td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div style="margin-top: 15px; padding: 10px; background-color: #f8f9fa; border-radius: 4px; font-size: 13px; color: #666;">
+        💡 查看所有历史成绩记录，包括待审核、已发布、已驳回的状态
+    </div>
+</div>
+</html>

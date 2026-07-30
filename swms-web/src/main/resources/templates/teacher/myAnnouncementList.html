@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='我的公告'">
+<head>
+    <meta charset="UTF-8">
+    <title>我的公告</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .toolbar { margin-bottom: 20px; }
+        .toolbar a {
+            padding: 8px 16px;
+            background-color: #4a90d9;
+            color: white;
+            border-radius: 4px;
+            text-decoration: none;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #4a90d9; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; }
+        .badge-status-0 { background-color: #f39c12; color: white; }
+        .badge-status-1 { background-color: #27ae60; color: white; }
+        .badge-status-2 { background-color: #e74c3c; color: white; }
+        .badge-status-3 { background-color: #7f8c8d; color: white; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        a { color: #4a90d9; text-decoration: none; margin: 0 5px; }
+        a.delete { color: #e74c3c; }
+        .reject-reason { color: #e74c3c; font-size: 12px; }
+        .info-tip {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>我的课程公告</h2>
+    
+    <div class="info-tip">
+        提示：教师发布的课程公告需经管理员审核通过后才能发布给学生查看。
+    </div>
+    
+    <div class="toolbar">
+        <a href="/teacher/toAddAnnouncement">+ 发布新公告</a>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>公告标题</th>
+                <th>关联课程</th>
+                <th>分类</th>
+                <th>状态</th>
+                <th>发布/提交时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(announcementList)}" class="empty-msg">
+                <td colspan="7">暂无公告记录</td>
+            </tr>
+            <tr th:each="ann, stat : ${announcementList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${ann.title}"></td>
+                <td th:text="${ann.courseName}"></td>
+                <td th:text="${ann.categoryName}"></td>
+                <td>
+                    <span th:if="${ann.status == 0}" class="badge badge-status-0">待审核</span>
+                    <span th:if="${ann.status == 1}" class="badge badge-status-1">已发布</span>
+                    <span th:if="${ann.status == 2}" class="badge badge-status-2">已驳回</span>
+                    <span th:if="${ann.status == 3}" class="badge badge-status-3">已下架</span>
+                    <div th:if="${ann.status == 2 and ann.rejectReason != null}" 
+                         class="reject-reason"
+                         th:text="'驳回原因：' + ${ann.rejectReason}"></div>
+                </td>
+                <td th:text="${ann.createTime}"></td>
+                <td>
+                    <a th:href="@{'/teacher/announcementDetail?id=' + ${ann.id}}">查看</a>
+                    <a th:if="${ann.status == 0 or ann.status == 2}" 
+                       th:href="@{'/teacher/toEditAnnouncement?id=' + ${ann.id}}">编辑</a>
+                    <a th:href="@{'/teacher/deleteAnnouncement?id=' + ${ann.id}}" 
+                       class="delete"
+                       onclick="return confirm('确定删除该公告吗？')">删除</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <a href="/teacher/myInfo" style="margin-top: 20px; display: inline-block;">← 返回主页</a>
+</div>
+</html>

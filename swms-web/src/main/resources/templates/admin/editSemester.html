@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='编辑学期'">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑学期</title>
+    <style>
+        .section-title {
+            margin-top: 20px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #ddd;
+        }
+        .time-hint {
+            color: gray;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>编辑学期</h2>
+    <a href="/admin/semesterList">返回学期列表</a>
+    
+    <form th:action="@{/admin/updateSemester}" method="post">
+        <input type="hidden" name="id" th:value="${semester.id}">
+        
+        <!-- 基本信息 -->
+        <h3 class="section-title">基本信息</h3>
+        <table>
+            <tr>
+                <td>学年：</td>
+                <td>
+                    <input type="text" name="academicYear" th:value="${semester.academicYear}" required>
+                </td>
+            </tr>
+            <tr>
+                <td>学期：</td>
+                <td>
+                    <select name="semesterName" required>
+                        <option value="">请选择学期</option>
+                        <option value="第一学期" th:selected="${semester.semesterName == '第一学期'}">第一学期</option>
+                        <option value="第二学期" th:selected="${semester.semesterName == '第二学期'}">第二学期</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>开始日期：</td>
+                <td>
+                    <input type="date" name="startDate" th:value="${semester.startDate}" required>
+                </td>
+            </tr>
+            <tr>
+                <td>结束日期：</td>
+                <td>
+                    <input type="date" name="endDate" th:value="${semester.endDate}" required>
+                </td>
+            </tr>
+            <tr>
+                <td>学期状态：</td>
+                <td>
+                    <select name="status">
+                        <option value="0" th:selected="${semester.status == 0}">开学</option>
+                        <option value="1" th:selected="${semester.status == 1}">期中</option>
+                        <option value="2" th:selected="${semester.status == 2}">期末</option>
+                        <option value="3" th:selected="${semester.status == 3}">放假</option>
+                    </select>
+                </td>
+            </tr>
+        </table>
+        
+        <!-- 选课时间配置 -->
+        <h3 class="section-title">选课时间配置</h3>
+        <table>
+            <tr>
+                <td>选课开始时间：</td>
+                <td>
+                    <input type="text" name="selectStartTime" th:value="${semester.selectStartTime}" 
+                           placeholder="如：2025-09-01 09:00:00" size="30">
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td>选课结束时间：</td>
+                <td>
+                    <input type="text" name="selectEndTime" th:value="${semester.selectEndTime}" 
+                           placeholder="如：2025-09-15 18:00:00" size="30">
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+        </table>
+        
+        <!-- 考试时间配置 -->
+        <h3 class="section-title">考试时间配置</h3>
+        <table>
+            <tr>
+                <td>考试开始时间：</td>
+                <td>
+                    <input type="text" name="examStartTime" th:value="${semester.examStartTime}" 
+                           placeholder="如：2026-01-05 09:00:00" size="30">
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td>考试结束时间：</td>
+                <td>
+                    <input type="text" name="examEndTime" th:value="${semester.examEndTime}" 
+                           placeholder="如：2026-01-20 18:00:00" size="30">
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+        </table>
+        
+        <!-- 成绩录入时间配置 -->
+        <h3 class="section-title">成绩录入时间配置</h3>
+        <table>
+            <tr>
+                <td>成绩录入开始时间：</td>
+                <td>
+                    <input type="text" name="gradeStartTime" th:value="${semester.gradeStartTime}" 
+                           placeholder="如：2026-01-10 09:00:00" size="30">
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td>成绩录入结束时间：</td>
+                <td>
+                    <input type="text" name="gradeEndTime" th:value="${semester.gradeEndTime}" 
+                           placeholder="如：2026-01-30 18:00:00" size="30">
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+        </table>
+        
+        <br>
+        <button type="submit">保存</button>
+        <a href="/admin/semesterList">取消</a>
+    </form>
+</div>
+</html>

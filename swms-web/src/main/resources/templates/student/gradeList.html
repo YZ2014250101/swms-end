@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='我的成绩'">
+<head>
+    <meta charset="UTF-8">
+    <title>我的成绩</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .gpa-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+        }
+        .gpa-item { text-align: center; }
+        .gpa-item .label { font-size: 13px; opacity: 0.85; margin-bottom: 6px; }
+        .gpa-item .value { font-size: 28px; font-weight: bold; }
+        .gpa-item .value.big { font-size: 36px; }
+        .toolbar { margin-bottom: 15px; display: flex; gap: 10px; }
+        .toolbar a {
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            font-size: 14px;
+        }
+        .btn-export { background-color: #27ae60; }
+        .btn-history { background-color: #3498db; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: #667eea; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .score { font-weight: bold; color: #2c3e50; }
+        .score-pass { color: #27ae60; }
+        .score-fail { color: #e74c3c; }
+        .status-badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; }
+        .status-1 { background-color: #27ae60; color: white; }
+        .status-0 { background-color: #f39c12; color: white; }
+        .status-2 { background-color: #e74c3c; color: white; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .btn-appeal {
+            color: #e67e22;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .msg {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>📊 我的成绩</h2>
+    
+    <div class="gpa-panel">
+        <div class="gpa-item">
+            <div class="label">累计GPA</div>
+            <div class="value big" th:text="${gpaInfo.gpa}">0.00</div>
+        </div>
+        <div class="gpa-item">
+            <div class="label">已修学分</div>
+            <div class="value" th:text="${gpaInfo.earnedCredit}">0</div>
+        </div>
+        <div class="gpa-item">
+            <div class="label">总学分</div>
+            <div class="value" th:text="${gpaInfo.totalCredit}">0</div>
+        </div>
+        <div class="gpa-item">
+            <div class="label">已通过课程</div>
+            <div class="value" th:text="${gpaInfo.passCount}">0</div>
+        </div>
+        <div class="gpa-item">
+            <div class="label">未通过课程</div>
+            <div class="value" th:text="${gpaInfo.failCount}">0</div>
+        </div>
+    </div>
+    
+    <div class="msg" th:if="${msg != null}" th:text="${msg}"></div>
+    
+    <div class="toolbar">
+        <a href="/student/exportGrade" class="btn-export">📥 导出成绩</a>
+        <a href="/student/gradeHistory" class="btn-history">📋 历史成绩记录</a>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>课程名称</th>
+                <th>课程编号</th>
+                <th>授课教师</th>
+                <th>平时成绩</th>
+                <th>期末成绩</th>
+                <th>综合成绩</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(gradeList)}">
+                <td colspan="9" class="empty-msg">暂无已发布的成绩</td>
+            </tr>
+            <tr th:each="grade, stat : ${gradeList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${grade.courseName}"></td>
+                <td th:text="${grade.courseNo}"></td>
+                <td th:text="${grade.teacherName}"></td>
+                <td class="score" 
+                    th:classappend="${grade.dailyScore != null and grade.dailyScore >= 60} ? 'score-pass' : 
+                                     (${grade.dailyScore != null} ? 'score-fail' : '')"
+                    th:text="${grade.dailyScore} != null ? ${grade.dailyScore} : '-'">-</td>
+                <td class="score"
+                    th:classappend="${grade.finalScore != null and grade.finalScore >= 60} ? 'score-pass' : 
+                                     (${grade.finalScore != null} ? 'score-fail' : '')"
+                    th:text="${grade.finalScore} != null ? ${grade.finalScore} : '-'">-</td>
+                <td class="score"
+                    th:classappend="${grade.totalScore != null and grade.totalScore >= 60} ? 'score-pass' : 
+                                     (${grade.totalScore != null} ? 'score-fail' : '')"
+                    th:text="${grade.totalScore} != null ? ${grade.totalScore} : '-'">-</td>
+                <td>
+                    <span th:if="${grade.status == 1}" class="status-badge status-1">已发布</span>
+                    <span th:if="${grade.status == 0}" class="status-badge status-0">待审核</span>
+                    <span th:if="${grade.status == 2}" class="status-badge status-2">已驳回</span>
+                </td>
+                <td>
+                    <div>
+                        <a th:if="${grade.totalScore != null and grade.appealStatus == 0}" 
+                           th:href="@{'/student/toAppeal?gradeId=' + ${grade.id}}" class="btn-appeal">⚖️ 提交申诉</a>
+                        <span th:if="${grade.appealStatus == 1}" style="color: #f39c12;">申诉中</span>
+                        <span th:if="${grade.appealStatus == 2}" style="color: #27ae60;">申诉通过</span>
+                        <span th:if="${grade.appealStatus == 3}" style="color: #e74c3c;">申诉驳回</span>
+                    </div>
+                    <div th:if="${grade.appealReply != null and grade.appealReply != ''}" 
+                         style="margin-top: 5px; padding: 5px 8px; background-color: #f0f8ff; border-left: 3px solid #3498db; border-radius: 3px; font-size: 12px; color: #555; max-width: 180px; word-wrap: break-word;">
+                        <strong style="color: #3498db;">回复：</strong><span th:text="${grade.appealReply}"></span>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div style="margin-top: 15px; padding: 10px; background-color: #f8f9fa; border-radius: 4px; font-size: 13px; color: #666;">
+        💡 说明：综合成绩 = 平时成绩 × 30% + 期末成绩 × 70%，成绩如有异议可点击"提交申诉"按钮
+    </div>
+</div>
+</html>

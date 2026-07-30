@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.ScheduleMapper">
+    <select id="selectStudentSchedule" resultType="Schedule">
+        SELECT DISTINCT
+            s.id, s.course_id, s.week_day, s.start_section, s.end_section, s.classroom, s.week_range,
+            c.course_name, t.name AS teacher_name
+        FROM student_course sc
+        INNER JOIN schedule s ON sc.course_id = s.course_id
+        LEFT JOIN course c ON c.id = s.course_id
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+        WHERE sc.student_id = #{studentId}
+        ORDER BY s.week_day, s.start_section
+    </select>
+
+    <select id="selectByCourseId" resultType="Schedule">
+        SELECT * FROM schedule WHERE course_id = #{courseId}
+        ORDER BY week_day, start_section
+    </select>
+
+    <!-- 新增排课记录 -->
+    <insert id="insertSchedule">
+        INSERT INTO schedule (course_id, week_day, start_section, end_section, classroom, week_range)
+        VALUES (#{courseId}, #{weekDay}, #{startSection}, #{endSection}, #{classroom}, #{weekRange})
+    </insert>
+</mapper>

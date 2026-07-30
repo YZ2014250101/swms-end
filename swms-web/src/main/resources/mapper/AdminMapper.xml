@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.AdminMapper">
+
+    <!-- 查询所有管理员 -->
+    <select id="selectAllAdmin" resultType="Admin">
+        select id,username,password,name
+        from admin
+    </select>
+    <!-- 根据ID查询单个管理员 -->
+    <select id="selectAdminById" resultType="Admin">
+        select id,username,password,name
+        from admin
+        where id = #{id}
+    </select>
+    <!-- 新增管理员 -->
+    <insert id="insertAdmin">
+        insert into admin(username,password,name)
+        values(#{username},#{password},#{name})
+    </insert>
+
+    <!-- 修改管理员 -->
+    <update id="updateAdmin">
+        update admin set
+            username=#{username},
+            password=#{password},
+            name=#{name}
+        where id=#{id}
+    </update>
+
+    <!-- 删除管理员 -->
+    <delete id="deleteAdminById">
+        delete from admin where id=#{id}
+    </delete>
+
+    <!-- 新增学生：id是自增主键，不需要插入 -->
+    <insert id="insertStudent">
+        insert into student(studentId,username,password,name,age,gender,major)
+        values(#{studentId},#{username},#{password},#{name},#{age},#{gender},#{major})
+    </insert>
+
+    <!-- 根据用户名查询管理员（登录校验用） -->
+    <select id="selectByUsername" resultType="Admin">
+        select id,username,password,name
+        from admin
+        where username = #{username}
+    </select>
+
+    <!-- 修改密码 -->
+    <update id="updatePassword">
+        update admin
+        set password = #{newPassword}
+        where id = #{id}
+    </update>
+</mapper>

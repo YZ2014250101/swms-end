@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.ExamScheduleMapper">
+
+    <!-- 查询所有考试安排（关联课程和监考教师信息） -->
+    <select id="selectAll" resultType="ExamSchedule">
+        SELECT es.id, es.course_id, c.course_name, c.course_no, 
+               es.exam_date, es.exam_time, es.classroom, 
+               es.invigilator_id, t.name AS invigilator_name,
+               es.remark
+        FROM exam_schedule es
+        LEFT JOIN course c ON es.course_id = c.id
+        LEFT JOIN teacher t ON es.invigilator_id = t.id
+        ORDER BY es.exam_date DESC, es.exam_time ASC
+    </select>
+
+    <!-- 根据ID查询考试安排 -->
+    <select id="selectById" resultType="ExamSchedule">
+        SELECT es.id, es.course_id, c.course_name, c.course_no, 
+               es.exam_date, es.exam_time, es.classroom, 
+               es.invigilator_id, t.name AS invigilator_name,
+               es.remark
+        FROM exam_schedule es
+        LEFT JOIN course c ON es.course_id = c.id
+        LEFT JOIN teacher t ON es.invigilator_id = t.id
+        WHERE es.id = #{id}
+    </select>
+
+    <!-- 根据课程ID查询考试安排 -->
+    <select id="selectByCourseId" resultType="ExamSchedule">
+        SELECT es.id, es.course_id, c.course_name, c.course_no, 
+               es.exam_date, es.exam_time, es.classroom, 
+               es.invigilator_id, t.name AS invigilator_name,
+               es.remark
+        FROM exam_schedule es
+        LEFT JOIN course c ON es.course_id = c.id
+        LEFT JOIN teacher t ON es.invigilator_id = t.id
+        WHERE es.course_id = #{courseId}
+        ORDER BY es.exam_date DESC
+    </select>
+
+    <!-- 根据监考教师ID查询考试安排 -->
+    <select id="selectByInvigilatorId" resultType="ExamSchedule">
+        SELECT es.id, es.course_id, c.course_name, c.course_no, 
+               es.exam_date, es.exam_time, es.classroom, 
+               es.invigilator_id, t.name AS invigilator_name,
+               es.remark
+        FROM exam_schedule es
+        LEFT JOIN course c ON es.course_id = c.id
+        LEFT JOIN teacher t ON es.invigilator_id = t.id
+        WHERE es.invigilator_id = #{invigilatorId}
+        ORDER BY es.exam_date DESC
+    </select>
+
+    <!-- 根据考试日期查询考试安排 -->
+    <select id="selectByExamDate" resultType="ExamSchedule">
+        SELECT es.id, es.course_id, c.course_name, c.course_no, 
+               es.exam_date, es.exam_time, es.classroom, 
+               es.invigilator_id, t.name AS invigilator_name,
+               es.remark
+        FROM exam_schedule es
+        LEFT JOIN course c ON es.course_id = c.id
+        LEFT JOIN teacher t ON es.invigilator_id = t.id
+        WHERE es.exam_date = #{examDate}
+        ORDER BY es.exam_time ASC
+    </select>
+
+    <!-- 新增考试安排 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO exam_schedule (course_id, exam_date, exam_time, classroom, 
+                                    invigilator_id, remark)
+        VALUES (#{courseId}, #{examDate}, #{examTime}, #{classroom}, 
+                #{invigilatorId}, #{remark})
+    </insert>
+
+    <!-- 修改考试安排 -->
+    <update id="update">
+        UPDATE exam_schedule
+        SET course_id = #{courseId},
+            exam_date = #{examDate},
+            exam_time = #{examTime},
+            classroom = #{classroom},
+            invigilator_id = #{invigilatorId},
+            remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除考试安排 -->
+    <delete id="deleteById">
+        DELETE FROM exam_schedule WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除考试安排 -->
+    <delete id="deleteByIds">
+        DELETE FROM exam_schedule WHERE id IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 根据学生ID查询考试安排（学生端查看自己的考试安排） -->
+    <select id="selectByStudentId" resultType="ExamSchedule">
+        SELECT es.id, es.course_id, c.course_name, c.course_no, 
+               es.exam_date, es.exam_time, es.classroom, 
+               es.invigilator_id, t.name AS invigilator_name,
+               es.remark
+        FROM exam_schedule es
+        INNER JOIN student_course sc ON es.course_id = sc.course_id
+        INNER JOIN course c ON es.course_id = c.id
+        LEFT JOIN teacher t ON es.invigilator_id = t.id
+        WHERE sc.student_id = #{studentId}
+        ORDER BY es.exam_date ASC, es.exam_time ASC
+    </select>
+
+</mapper>

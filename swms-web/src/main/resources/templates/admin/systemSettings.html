@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='系统设置'">
+<head>
+    <meta charset="UTF-8">
+    <title>系统设置</title>
+</head>
+<div th:fragment="content">
+    <h2>系统设置</h2>
+    <p style="color:#666;margin-bottom:20px;">在此配置系统基础参数，修改后立即生效。</p>
+    <table style="width:100%;border-collapse:collapse;">
+        <tr style="background:#f2f2f2;">
+            <th style="padding:10px;border:1px solid #ddd;">配置键</th>
+            <th style="padding:10px;border:1px solid #ddd;">配置值</th>
+            <th style="padding:10px;border:1px solid #ddd;">描述</th>
+        </tr>
+        <tr th:each="config : ${config}">
+            <td style="padding:10px;border:1px solid #ddd;" th:text="${config.configKey}"></td>
+            <td style="padding:10px;border:1px solid #ddd;">
+                <form th:action="@{/admin/saveSystemSettings}" method="post" style="display:flex;gap:5px;">
+                    <input type="hidden" name="id" th:value="${config.id}">
+                    <input type="text" name="configValue" th:value="${config.configValue}" style="flex:1;padding:5px;border:1px solid #ddd;border-radius:4px;">
+                    <input type="hidden" name="configDesc" th:value="${config.configDesc}">
+                    <button type="submit" style="padding:5px 12px;background:#4CAF50;color:white;border:none;border-radius:4px;cursor:pointer;">保存</button>
+                </form>
+            </td>
+            <td style="padding:10px;border:1px solid #ddd;" th:text="${config.configDesc}"></td>
+        </tr>
+    </table>
+
+    <h3 style="margin-top:30px;">新增配置项</h3>
+    <form th:action="@{/admin/saveSystemSettings}" method="post" style="max-width:600px;margin-top:15px;">
+        <div style="margin-bottom:10px;display:flex;gap:10px;">
+            <input type="text" name="configKey" placeholder="配置键" required style="flex:1;padding:8px;border:1px solid #ddd;border-radius:4px;">
+            <input type="text" name="configValue" placeholder="配置值" required style="flex:1;padding:8px;border:1px solid #ddd;border-radius:4px;">
+            <input type="text" name="configDesc" placeholder="描述" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:4px;">
+        </div>
+        <button type="submit" style="padding:10px 20px;background:#2196F3;color:white;border:none;border-radius:4px;cursor:pointer;">新增配置</button>
+    </form>
+</div>
+</html>

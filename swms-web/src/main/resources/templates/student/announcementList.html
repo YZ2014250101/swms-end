@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='公告通知'">
+<head>
+    <meta charset="UTF-8">
+    <title>公告通知</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .tab-container { margin-bottom: 20px; }
+        .tab-container a {
+            padding: 10px 20px;
+            text-decoration: none;
+            color: #333;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 4px 4px 0 0;
+            margin-right: 5px;
+            background-color: #f5f5f5;
+        }
+        .tab-container a.active {
+            background-color: #4a90d9;
+            color: white;
+            border-color: #4a90d9;
+        }
+        .tab-content {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 0 4px 4px 4px;
+        }
+        .announcement-list { list-style: none; padding: 0; }
+        .announcement-list li {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .announcement-list li:hover { background-color: #f8f9fa; }
+        .announcement-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        .announcement-title .top-badge {
+            background-color: #e74c3c;
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-right: 5px;
+        }
+        .announcement-meta {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .announcement-meta span { margin-right: 15px; }
+        .empty-msg {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+        }
+        a { color: #4a90d9; text-decoration: none; }
+        .back-link { margin-bottom: 10px; display: inline-block; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>公告通知</h2>
+    
+    <div class="tab-container">
+        <a th:href="@{/student/announcementList}" 
+           th:class="${tab == 'all'} ? 'active' : ''">全校公告</a>
+        <a th:href="@{/student/courseAnnouncementList}" 
+           th:class="${tab == 'course'} ? 'active' : ''">课程公告</a>
+    </div>
+    
+    <div class="tab-content">
+        <!-- 全校公告列表 -->
+        <div th:if="${tab == 'all'}">
+            <ul class="announcement-list">
+                <li th:if="${#lists.isEmpty(announcementList)}" class="empty-msg">
+                    暂无公告
+                </li>
+                <li th:each="ann : ${announcementList}" 
+                    th:onclick="'window.location.href=\'/student/announcementDetail?id=' + ${ann.id} + '\''">
+                    <div class="announcement-title">
+                        <span th:if="${ann.isTop == 1}" class="top-badge">置顶</span>
+                        <span th:text="${ann.title}"></span>
+                    </div>
+                    <div class="announcement-meta">
+                        <span th:text="${ann.categoryName}"></span>
+                        <span>发布人：<span th:text="${ann.publisherName}"></span></span>
+                        <span th:text="${ann.publishTime}"></span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+        
+        <!-- 课程公告列表 -->
+        <div th:if="${tab == 'course'}">
+            <ul class="announcement-list">
+                <li th:if="${#lists.isEmpty(announcementList)}" class="empty-msg">
+                    暂无课程公告
+                </li>
+                <li th:each="ann : ${announcementList}" 
+                    th:onclick="'window.location.href=\'/student/announcementDetail?id=' + ${ann.id} + '\''">
+                    <div class="announcement-title">
+                        <span th:if="${ann.isTop == 1}" class="top-badge">置顶</span>
+                        <span th:text="${ann.title}"></span>
+                    </div>
+                    <div class="announcement-meta">
+                        <span th:if="${ann.courseName != null}" th:text="'课程：' + ${ann.courseName}"></span>
+                        <span th:text="${ann.categoryName}"></span>
+                        <span>发布人：<span th:text="${ann.publisherName}"></span></span>
+                        <span th:text="${ann.publishTime}"></span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <a href="/student/myInfo" class="back-link">← 返回主页</a>
+</div>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='作业详情'">
+<head><meta charset="UTF-8"><title>作业详情</title></head>
+<div th:fragment="content">
+    <h2>📄 作业详情</h2>
+
+    <div style="background:#ecf0f1;padding:20px;border-radius:8px;margin:15px 0;">
+        <p><strong>作业标题：</strong><span th:text="${homework?.title}"></span></p>
+        <p><strong>截止时间：</strong><span th:text="${homework?.deadline != null} ? ${#temporals.format(homework.deadline, 'yyyy-MM-dd HH:mm')} : '-'"></span></p>
+        <p><strong>总分：</strong><span th:text="${homework?.totalScore}"></span></p>
+        <div th:if="${homework?.description != null && homework.description != '未提交' && homework.description != '已提交' && homework.description != '已批改'}">
+            <p><strong>作业要求：</strong></p>
+            <div style="background:white;padding:10px;border-radius:4px;white-space:pre-wrap;" th:text="${homework.description}"></div>
+        </div>
+        <p th:if="${homework?.attachmentName != null}">
+            <strong>作业附件：</strong>
+            <a th:href="@{/student/downloadHomework(homeworkId=${homework.id})}" style="color:#3498db;" th:text="${homework.attachmentName}"></a>
+        </p>
+    </div>
+
+    <!-- 提交与批改结果 -->
+    <div th:if="${submission != null}" style="margin:15px 0;">
+        <h3>📝 我的提交</h3>
+        <div style="background:#f8f9fa;padding:15px;border-radius:6px;border:1px solid #dee2e6;">
+            <p><strong>提交时间：</strong><span th:text="${submission.submitTime != null} ? ${#temporals.format(submission.submitTime, 'yyyy-MM-dd HH:mm')} : '-'"></span></p>
+            <p th:if="${submission.content != null}"><strong>提交内容：</strong><span th:text="${submission.content}"></span></p>
+            <p th:if="${submission.fileName != null}">
+                <strong>提交文件：</strong>
+                <span th:text="${submission.fileName}" style="color:#3498db;"></span>
+            </p>
+        </div>
+
+        <div th:if="${submission.status == 1}" style="margin-top:15px;">
+            <h3>✅ 批改结果</h3>
+            <div style="background:#e8f5e9;padding:15px;border-radius:6px;border:1px solid #4caf50;">
+                <p><strong>得分：</strong><span th:text="${submission.score}" style="font-size:20px;color:#27ae60;font-weight:bold;"></span> / <span th:text="${homework?.totalScore}"></span></p>
+                <p th:if="${submission.comment != null}"><strong>教师评语：</strong><span th:text="${submission.comment}"></span></p>
+                <p><strong>批改时间：</strong><span th:text="${submission.gradeTime != null} ? ${#temporals.format(submission.gradeTime, 'yyyy-MM-dd HH:mm')} : '-'"></span></p>
+            </div>
+        </div>
+        <div th:if="${submission.status != 1}" style="margin-top:15px;color:#f39c12;">
+            <p>⏳ 等待教师批改中...</p>
+        </div>
+    </div>
+
+    <div th:if="${submission == null}" style="color:#e74c3c;margin:15px 0;">
+        <p>❌ 您还未提交此作业</p>
+    </div>
+
+    <div style="margin-top:15px;">
+        <a th:href="@{/student/submitHomework(homeworkId=${homework.id})}" style="background:#27ae60;color:white;padding:8px 20px;text-decoration:none;border-radius:4px;">提交/补交作业</a>
+        <a th:href="@{/student/homeworkByCourse(courseId=${homework.courseId})}" style="margin-left:10px;color:#3498db;text-decoration:none;">← 返回作业列表</a>
+    </div>
+</div>
+</html>

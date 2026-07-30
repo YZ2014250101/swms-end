@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='我的选课'">
+<head>
+    <meta charset="UTF-8">
+    <title>我的选课</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .hint-box { padding: 12px 15px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 6px; margin-bottom: 15px; color: #856404; }
+        .course-table { width: 100%; border-collapse: collapse; }
+        .course-table th { background-color: #3498db; color: white; padding: 10px; text-align: center; }
+        .course-table td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        .course-table tr:nth-child(even) { background-color: #f8f9fa; }
+        .btn-drop { color: #e74c3c; text-decoration: none; padding: 4px 10px; border: 1px solid #e74c3c; border-radius: 4px; font-size: 13px; }
+        .btn-drop:hover { background-color: #e74c3c; color: white; }
+        .btn-disabled { color: #aaa; padding: 4px 10px; font-size: 13px; cursor: not-allowed; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .link-continue { display: inline-block; margin-top: 15px; color: #3498db; text-decoration: none; }
+        .link-continue:hover { text-decoration: underline; }
+        .msg-box { padding: 10px 15px; background-color: #d4edda; border: 1px solid #28a745; border-radius: 6px; margin-bottom: 15px; color: #155724; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>📚 我的已选课程</h2>
+
+    <div th:if="${dropHint}" class="hint-box">
+        ⚠️ <span th:text="${dropHint}"></span>
+    </div>
+
+    <div th:if="${msg}" class="msg-box">
+        <span th:text="${msg}"></span>
+    </div>
+
+    <table class="course-table">
+        <thead>
+            <tr>
+                <th>课程编号</th>
+                <th>课程名称</th>
+                <th>授课教师</th>
+                <th>学分</th>
+                <th>已选人数/最大选择人数</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(myCourseList)}">
+                <td colspan="6" class="empty-msg">暂无已选课程</td>
+            </tr>
+            <tr th:each="course : ${myCourseList}">
+                <td th:text="${course.courseNo}"></td>
+                <td th:text="${course.courseName}"></td>
+                <td th:text="${course.teacherName}"></td>
+                <td th:text="${course.credit}"></td>
+                <td><span th:text="${course.selectedNum}"></span>/<span th:text="${course.maxNum}"></span></td>
+                <td>
+                    <a th:if="${canDrop}" 
+                       th:href="@{'/student/dropCourse?courseId=' + ${course.id}}" 
+                       class="btn-drop" 
+                       onclick="return confirm('确认退选？')">退选</a>
+                    <span th:unless="${canDrop}" class="btn-disabled">不可退选</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a th:if="${canDrop}" href="/student/courseList" class="link-continue">→ 继续选课</a>
+</div>
+</html>

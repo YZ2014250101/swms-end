@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='公告审核'">
+<head>
+    <meta charset="UTF-8">
+    <title>公告审核</title>
+    <style>
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f39c12; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .empty-msg { text-align: center; color: #999; padding: 20px; }
+        a { color: #4a90d9; text-decoration: none; margin: 0 5px; }
+        .btn-approve { background-color: #27ae60; color: white; padding: 5px 12px; border-radius: 4px; }
+        .btn-reject { background-color: #e74c3c; color: white; padding: 5px 12px; border-radius: 4px; }
+        .back-link { margin-bottom: 10px; display: inline-block; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>待审核公告列表</h2>
+    
+    <a href="/admin/announcementList" class="back-link">← 返回公告列表</a>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>标题</th>
+                <th>分类</th>
+                <th>发布人</th>
+                <th>发布人角色</th>
+                <th>提交时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(announcementList)}">
+                <td colspan="7" class="empty-msg">暂无待审核公告</td>
+            </tr>
+            <tr th:each="ann, stat : ${announcementList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${ann.title}"></td>
+                <td th:text="${ann.categoryName}"></td>
+                <td th:text="${ann.publisherName}"></td>
+                <td>
+                    <span th:if="${ann.publisherRole == 'teacher'}">教师</span>
+                    <span th:if="${ann.publisherRole == 'admin'}">管理员</span>
+                </td>
+                <td th:text="${ann.createTime}"></td>
+                <td>
+                    <a th:href="@{'/admin/approveAnnouncement?id=' + ${ann.id}}" 
+                       class="btn-approve"
+                       onclick="return confirm('确定审核通过该公告吗？')">通过</a>
+                    <a th:href="@{'/admin/toRejectAnnouncement?id=' + ${ann.id}}" 
+                       class="btn-reject">驳回</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</html>

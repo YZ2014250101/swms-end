@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='新增学生'">
+<head>
+    <meta charset="UTF-8">
+    <title>新增学生</title>
+</head>
+<div th:fragment="content">
+    <h2>新增学生</h2>
+    <a href="/admin/studentList">返回学生列表</a>
+    <form action="/admin/addStudent" method="post">
+        学号：<input name="studentId" required><br>
+        姓名：<input name="name" required><br>
+        年龄：<input type="number" name="age" required><br>
+        性别：
+        <input type="radio" name="gender" value="男" required>男
+        <input type="radio" name="gender" value="女">女<br>
+        专业：<input name="major" required><br>
+        账号：<input name="username" required><br>
+        密码：<input name="password" required><br>
+        <button type="submit">保存</button>
+    </form>
+</div>
+</html>

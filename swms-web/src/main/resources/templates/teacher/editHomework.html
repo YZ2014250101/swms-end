@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='编辑作业'">
+<head><meta charset="UTF-8"><title>编辑作业</title></head>
+<div th:fragment="content">
+    <h2>✏️ 编辑作业</h2>
+
+    <form th:action="@{/teacher/updateHomework}" method="post" enctype="multipart/form-data" style="max-width:700px;margin-top:20px;">
+        <input type="hidden" name="id" th:value="${homework.id}">
+        <input type="hidden" name="courseId" th:value="${homework.courseId}">
+        <table style="width:100%;">
+            <tr>
+                <td style="width:120px;text-align:right;padding:8px;">作业标题 *</td>
+                <td><input type="text" name="title" th:value="${homework.title}" required style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;"></td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;vertical-align:top;">作业要求</td>
+                <td><textarea name="description" rows="6" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;" th:text="${homework.description}"></textarea></td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;">截止时间 *</td>
+                <td><input type="datetime-local" name="deadline" th:value="${#temporals.format(homework.deadline, 'yyyy-MM-dd''T''HH:mm')}" required style="padding:8px;border:1px solid #ccc;border-radius:4px;"></td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;">总分</td>
+                <td><input type="number" name="totalScore" th:value="${homework.totalScore}" style="padding:8px;border:1px solid #ccc;border-radius:4px;width:100px;"></td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;">当前附件</td>
+                <td>
+                    <span th:if="${homework.attachmentName != null}" th:text="${homework.attachmentName}" style="color:#3498db;"></span>
+                    <span th:if="${homework.attachmentName == null}" style="color:#999;">无</span>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;">更换附件</td>
+                <td><input type="file" name="attachment" style="padding:8px;"></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td style="padding:8px;">
+                    <button type="submit" style="background:#f39c12;color:white;padding:8px 25px;border:none;border-radius:4px;cursor:pointer;">保存修改</button>
+                    <a th:href="@{/teacher/homeworkList(courseId=${homework.courseId})}" style="margin-left:10px;color:#7f8c8d;text-decoration:none;">取消</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+</html>

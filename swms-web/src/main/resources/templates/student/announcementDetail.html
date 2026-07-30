@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='公告详情'">
+<head>
+    <meta charset="UTF-8">
+    <title>公告详情</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .detail-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .detail-header {
+            border-bottom: 2px solid #4a90d9;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .detail-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .detail-title .top-badge {
+            background-color: #e74c3c;
+            color: white;
+            font-size: 14px;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+        .detail-meta {
+            font-size: 14px;
+            color: #666;
+        }
+        .detail-meta span { margin-right: 20px; }
+        .detail-content {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #333;
+            white-space: pre-wrap;
+        }
+        .back-link { margin-top: 20px; display: inline-block; }
+        a { color: #4a90d9; text-decoration: none; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="detail-container">
+        <div class="detail-header">
+            <div class="detail-title">
+                <span th:if="${announcement.isTop == 1}" class="top-badge">置顶</span>
+                <span th:text="${announcement.title}"></span>
+            </div>
+            <div class="detail-meta">
+                <span th:text="${announcement.categoryName}"></span>
+                <span th:if="${announcement.courseName != null}" 
+                      th:text="'课程：' + ${announcement.courseName}"></span>
+                <span>发布人：<span th:text="${announcement.publisherName}"></span></span>
+                <span th:text="${announcement.publishTime}"></span>
+            </div>
+        </div>
+        
+        <div class="detail-content" th:text="${announcement.content}"></div>
+        
+        <a th:href="'javascript:history.back()'" class="back-link">← 返回列表</a>
+    </div>
+</div>
+</html>

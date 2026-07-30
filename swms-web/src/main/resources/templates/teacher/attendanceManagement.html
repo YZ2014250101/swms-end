@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='考勤管理'">
+<head>
+    <meta charset="UTF-8">
+    <title>考勤管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            background-color: #f8f9fa;
+        }
+        .course-info { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 10px; }
+        .course-info .course-no { color: #888; font-size: 14px; font-weight: normal; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-group a {
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            font-size: 14px;
+        }
+        .btn-check { background-color: #3498db; }
+        .btn-stats { background-color: #9b59b6; }
+        .btn-export { background-color: #27ae60; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>📋 考勤管理</h2>
+    <p>请选择课程进行考勤登记和管理：</p>
+
+    <div th:if="${#lists.isEmpty(courseList)}" class="empty-msg">
+        您目前没有授课课程
+    </div>
+
+    <div th:each="course : ${courseList}" class="course-card">
+        <div class="course-info">
+            <span th:text="${course.courseName}"></span>
+            <span class="course-no" th:text="'(' + ${course.courseNo} + ')'"></span>
+            <span style="color: #888; font-size: 14px; margin-left: 20px;">
+                学分：<span th:text="${course.credit}"></span> | 
+                学时：<span th:text="${course.hours}"></span>
+            </span>
+        </div>
+        <div class="btn-group">
+            <a th:href="@{/teacher/attendanceCheck(courseId=${course.id})}" class="btn-check">✍️ 课堂考勤</a>
+            <a th:href="@{/teacher/attendanceStats(courseId=${course.id})}" class="btn-stats">📊 考勤统计</a>
+            <a th:href="@{/teacher/exportAttendance(courseId=${course.id})}" class="btn-export">📥 导出报表</a>
+        </div>
+    </div>
+
+    <a href="/teacher/myInfo" style="margin-top: 20px; display: inline-block;">← 返回主页</a>
+</div>
+</html>

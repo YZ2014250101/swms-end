@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html th:replace="layout/studentBase :: body" th:attr="pageTitle='我的课表'">
+<head>
+    <meta charset="UTF-8">
+    <title>个人课表</title>
+</head>
+<div th:fragment="content">
+    <h2>我的学期课表</h2>
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>星期</th>
+            <th>节次</th>
+            <th>课程名称</th>
+            <th>授课教师</th>
+            <th>教室地点</th>
+            <th>周次</th>
+            <th>操作</th>
+        </tr>
+        <tr th:each="sch : ${scheduleList}">
+            <td>
+                <span th:switch="${sch.weekDay}">
+                    <span th:case="1">周一</span>
+                    <span th:case="2">周二</span>
+                    <span th:case="3">周三</span>
+                    <span th:case="4">周四</span>
+                    <span th:case="5">周五</span>
+                    <span th:case="6">周六</span>
+                    <span th:case="7">周日</span>
+                </span>
+            </td>
+            <td th:text="${sch.startSection}+'-'+${sch.endSection}+'节'"></td>
+            <td th:text="${sch.courseName}"></td>
+            <td th:text="${sch.teacherName}"></td>
+            <td th:text="${sch.classroom}"></td>
+            <td th:text="${sch.weekRange}"></td>
+            <td>
+                <a th:href="@{/student/study/courseDetail(courseId=${sch.courseId})}">查看课程详情</a>
+            </td>
+        </tr>
+    </table>
+    <br>
+    <a href="/student/myInfo">返回学生首页</a>
+</div>
+</html>

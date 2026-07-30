@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='公告分类管理'">
+<head>
+    <meta charset="UTF-8">
+    <title>公告分类管理</title>
+    <style>
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #27ae60; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .toolbar { margin: 10px 0; }
+        .toolbar a { padding: 8px 16px; background-color: #4a90d9; color: white; border-radius: 4px; text-decoration: none; }
+        .empty-msg { text-align: center; color: #999; padding: 20px; }
+        .status-enabled { color: #27ae60; font-weight: bold; }
+        .status-disabled { color: #e74c3c; }
+        a { color: #4a90d9; text-decoration: none; margin: 0 5px; }
+        a.delete { color: #e74c3c; }
+        .back-link { margin-bottom: 10px; display: inline-block; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>公告分类管理</h2>
+    
+    <a href="/admin/announcementList" class="back-link">← 返回公告列表</a>
+    
+    <div class="toolbar">
+        <a href="/admin/toAddAnnouncementCategory">+ 新增分类</a>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>分类名称</th>
+                <th>分类描述</th>
+                <th>排序</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(categoryList)}">
+                <td colspan="6" class="empty-msg">暂无分类数据</td>
+            </tr>
+            <tr th:each="cat, stat : ${categoryList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${cat.name}"></td>
+                <td th:text="${cat.description}"></td>
+                <td th:text="${cat.sortOrder}"></td>
+                <td>
+                    <span th:if="${cat.status == 1}" class="status-enabled">✓ 启用</span>
+                    <span th:if="${cat.status == 0}" class="status-disabled">✗ 禁用</span>
+                </td>
+                <td>
+                    <a th:href="@{'/admin/toEditAnnouncementCategory?id=' + ${cat.id}}">编辑</a>
+                    <a th:href="@{'/admin/toggleAnnouncementCategoryStatus?id=' + ${cat.id}}">
+                        <span th:if="${cat.status == 1}">禁用</span>
+                        <span th:if="${cat.status == 0}">启用</span>
+                    </a>
+                    <a th:href="@{'/admin/deleteAnnouncementCategory?id=' + ${cat.id}}" 
+                       class="delete"
+                       onclick="return confirm('确定删除该分类吗？')">删除</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</html>

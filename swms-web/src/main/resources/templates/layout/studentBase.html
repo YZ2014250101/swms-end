@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head">
+    <meta charset="UTF-8">
+    <title th:text="${pageTitle}">教务系统</title>
+</head>
+
+<body th:fragment="body">
+    <div style="background-color: #f0f0f0; padding: 10px; margin-bottom: 20px;">
+        <a href="/student/myInfo">主页</a> |
+        <a href="/student/courseList">选课中心</a> |
+        <a href="/student/myCourse">我的选课</a> |
+        <a href="/student/gradeList">我的成绩</a> |
+        <a href="/student/myAttendance">我的考勤</a> |
+        <a href="/student/myHomework">我的作业</a> |
+        <a href="/student/examScheduleList">考试安排</a> |
+        <a href="/student/announcementList">公告通知</a> |
+        <a href="/student/logout">退出登录</a>
+    </div>
+
+    <!-- 页面主体内容占位，子页面填充 -->
+    <div th:replace="~{::content}"></div>
+<script>
+    window.addEventListener('pageshow', async function(e) {
+        const res = await fetch("/student/checkLogin", { credentials: "same-origin" });
+        const data = await res.json();
+        if (!data.login||data.role !== 'student') {
+            document.body.innerHTML = "";
+        }
+    });
+</script>
+</body>
+</html>

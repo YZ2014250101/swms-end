@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html th:replace="layout/adminBase :: body" th:attr="pageTitle='课程管理'">
+<div th:fragment="content">
+    <h2>课程管理列表</h2>
+    <p>
+        <strong>选课总开关：</strong>
+        <span th:if="${globalSelectable}" style="color:green;">已开启</span>
+        <span th:if="${!globalSelectable}" style="color:red;">已关闭</span>
+        <a th:if="${!globalSelectable}" th:href="@{'/admin/toggleGlobalSelectable?enabled=1'}">[开启]</a>
+        <a th:if="${globalSelectable}" th:href="@{'/admin/toggleGlobalSelectable?enabled=0'}">[关闭]</a>
+        <span style="color:gray;font-size:small;">（总开关关闭后，所有课程均无法选课）</span>
+    </p>
+    <p>
+        <strong>选课时间段：</strong>
+        <span th:if="${selectStartTime != '' and selectEndTime != ''}">
+            <span th:text="${selectStartTime}" style="color:blue;"></span>
+            ~
+            <span th:text="${selectEndTime}" style="color:blue;"></span>
+        </span>
+        <span th:if="${selectStartTime == '' or selectEndTime == ''}" style="color:gray;">未设置（不限制时间段）</span>
+        <a th:href="@{/admin/toSetSelectTime}">[设置时间段]</a>
+    </p>
+    <p>
+        <a th:href="@{/admin/toAddCourse}">[新增课程]</a>
+    </p>
+    <table border="1">
+        <tr>
+            <th>课程编号</th>
+            <th>课程名称</th>
+            <th>授课教师</th>
+            <th>学分</th>
+            <th>已选/最大人数</th>
+            <th>选课状态</th>
+            <th>考试时间</th>
+            <th>操作</th>
+        </tr>
+        <tr th:each="course : ${courseList}">
+            <td th:text="${course.courseNo}"></td>
+            <td th:text="${course.courseName}"></td>
+            <td th:text="${course.teacherName}"></td>
+            <td th:text="${course.credit}"></td>
+            <td><span th:text="${course.selectedNum}"></span>/<span th:text="${course.maxNum}"></span></td>
+            <td>
+                <span th:if="${course.selectable == 1}" style="color:green;">已开启</span>
+                <span th:if="${course.selectable == 0}" style="color:red;">已关闭</span>
+            </td>
+            <td>
+                <!-- 显示每门课单独设置的考试时间 -->
+                <span th:if="${course.examStartTime != null and course.examStartTime != '' and course.examEndTime != null and course.examEndTime != ''}">
+                    <span th:text="${course.examStartTime}"></span><br>
+                    至 <span th:text="${course.examEndTime}"></span>
+                </span>
+                <span th:if="${course.examStartTime == null or course.examStartTime == ''}" style="color:gray;">未设置</span>
+                <br>
+                <a th:href="@{'/admin/toSetExamTime?id=' + ${course.id}}">[设置考试时间]</a>
+            </td>
+            <td>
+                <a th:if="${course.selectable == 0}" th:href="@{'/admin/toggleSelectable?id=' + ${course.id} + '&selectable=1'}">开启选课</a>
+                <a th:if="${course.selectable == 1}" th:href="@{'/admin/toggleSelectable?id=' + ${course.id} + '&selectable=0'}">关闭选课</a>
+            </td>
+        </tr>
+    </table>
+</div>
+</html>

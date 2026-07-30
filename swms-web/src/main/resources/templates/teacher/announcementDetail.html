@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='公告详情'">
+<head>
+    <meta charset="UTF-8">
+    <title>公告详情</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .detail-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .detail-header {
+            border-bottom: 2px solid #4a90d9;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .detail-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .detail-meta {
+            font-size: 14px;
+            color: #666;
+        }
+        .detail-meta span { margin-right: 20px; }
+        .detail-content {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #333;
+            white-space: pre-wrap;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-left: 10px;
+        }
+        .status-0 { background-color: #f39c12; color: white; }
+        .status-1 { background-color: #27ae60; color: white; }
+        .status-2 { background-color: #e74c3c; color: white; }
+        .status-3 { background-color: #7f8c8d; color: white; }
+        .reject-box {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        .back-link { margin-top: 20px; display: inline-block; }
+        a { color: #4a90d9; text-decoration: none; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="detail-container">
+        <div class="detail-header">
+            <div class="detail-title">
+                <span th:text="${announcement.title}"></span>
+                <span th:if="${announcement.status == 0}" class="status-badge status-0">待审核</span>
+                <span th:if="${announcement.status == 1}" class="status-badge status-1">已发布</span>
+                <span th:if="${announcement.status == 2}" class="status-badge status-2">已驳回</span>
+                <span th:if="${announcement.status == 3}" class="status-badge status-3">已下架</span>
+            </div>
+            <div class="detail-meta">
+                <span th:text="${announcement.categoryName}"></span>
+                <span th:if="${announcement.courseName != null}" 
+                      th:text="'课程：' + ${announcement.courseName}"></span>
+                <span>提交时间：<span th:text="${announcement.createTime}"></span></span>
+                <span th:if="${announcement.publishTime != null}">
+                    发布时间：<span th:text="${announcement.publishTime}"></span>
+                </span>
+            </div>
+        </div>
+        
+        <div class="detail-content" th:text="${announcement.content}"></div>
+        
+        <div th:if="${announcement.status == 2 and announcement.rejectReason != null}" class="reject-box">
+            <strong>驳回原因：</strong>
+            <span th:text="${announcement.rejectReason}"></span>
+        </div>
+        
+        <a th:href="'javascript:history.back()'" class="back-link">← 返回列表</a>
+    </div>
+</div>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='考试安排管理'">
+<head>
+    <meta charset="UTF-8">
+    <title>考试安排管理</title>
+</head>
+<div th:fragment="content">
+    <h2>考试安排管理</h2>
+    
+    <!-- 操作工具栏 -->
+    <div class="batch-actions">
+        <a href="/admin/toAddExamSchedule">新增考试安排</a>
+        <button onclick="batchDelete()" style="background-color: #e74c3c; color: white; border: none; border-radius: 4px;">批量删除</button>
+        <a href="/admin/exportExamSchedule">批量导出</a>
+    </div>
+    
+    <!-- 按日期筛选 -->
+    <div class="filter-form">
+        <form th:action="@{/admin/examScheduleByDate}" method="get">
+            <label>按考试日期筛选：</label>
+            <input type="date" name="examDate" th:value="${examDate}" />
+            <button type="submit" style="background-color: #f39c12; color: white; border: none; padding: 4px 12px; border-radius: 4px;">筛选</button>
+            <a href="/admin/examScheduleList" style="color: #999;">显示全部</a>
+        </form>
+    </div>
+    
+    <!-- 考试安排列表 -->
+    <form id="batchForm" th:action="@{/admin/batchDeleteExamSchedule}" method="post">
+        <table>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" onclick="toggleAll(this)" /></th>
+                    <th>序号</th>
+                    <th>课程编号</th>
+                    <th>课程名称</th>
+                    <th>考试日期</th>
+                    <th>考试时间</th>
+                    <th>考场</th>
+                    <th>监考教师</th>
+                    <th>备注</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(examScheduleList)}">
+                    <td colspan="10" class="empty-msg">暂无考试安排数据</td>
+                </tr>
+                <tr th:each="es, stat : ${examScheduleList}">
+                    <td><input type="checkbox" name="ids" th:value="${es.id}" /></td>
+                    <td th:text="${stat.count}"></td>
+                    <td th:text="${es.courseNo}"></td>
+                    <td th:text="${es.courseName}"></td>
+                    <td th:text="${es.examDate}"></td>
+                    <td th:text="${es.examTime}"></td>
+                    <td th:text="${es.classroom}"></td>
+                    <td th:text="${es.invigilatorName}"></td>
+                    <td th:text="${es.remark}"></td>
+                    <td>
+                        <a th:href="@{'/admin/toEditExamSchedule?id=' + ${es.id}}">编辑</a>
+                        <a th:href="@{'/admin/deleteExamSchedule?id=' + ${es.id}}" 
+                           onclick="return confirm('确定删除该考试安排吗？')" style="color: #e74c3c;">删除</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </form>
+    
+    <script>
+        // 全选/取消全选
+        function toggleAll(cb) {
+            var checkboxes = document.querySelectorAll('input[name="ids"]');
+            checkboxes.forEach(function(checkbox) {
+                checkbox.checked = cb.checked;
+            });
+        }
+        
+        // 批量删除
+        function batchDelete() {
+            var checkboxes = document.querySelectorAll('input[name="ids"]:checked');
+            if (checkboxes.length === 0) {
+                alert('请先选择要删除的考试安排');
+                return;
+            }
+            if (confirm('确定删除选中的 ' + checkboxes.length + ' 条考试安排吗？')) {
+                document.getElementById('batchForm').submit();
+            }
+        }
+    </script>
+</div>
+</html>

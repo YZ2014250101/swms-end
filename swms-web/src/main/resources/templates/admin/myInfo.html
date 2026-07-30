@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html th:replace="layout/adminBase :: body" th:attr="pageTitle='我的个人信息'">
+<div th:fragment="content">
+    <h2>我的管理员信息</h2>
+    <p style="color:green;" th:text="${msg}" th:if="${msg != null}"></p>
+    <p>姓名：<span th:text="${admin.name}"></span></p>
+    <p>账号：<span th:text="${admin.username}"></span></p>
+    <a href="/admin/changePassword">修改密码</a>
+</div>
+</html>

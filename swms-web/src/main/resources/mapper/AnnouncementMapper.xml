@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.AnnouncementMapper">
+
+    <!-- 查询所有公告（关联分类和发布人信息） -->
+    <select id="selectAll" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 根据ID查询公告 -->
+    <select id="selectById" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.id = #{id}
+    </select>
+
+    <!-- 根据分类ID查询公告 -->
+    <select id="selectByCategoryId" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.category_id = #{categoryId}
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 根据状态查询公告 -->
+    <select id="selectByStatus" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.status = #{status}
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 查询待审核的公告 -->
+    <select id="selectPendingReview" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.status = 0
+        ORDER BY a.create_time DESC
+    </select>
+
+    <!-- 查询已发布的公告 -->
+    <select id="selectPublished" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.status = 1
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 根据发布人ID查询公告 -->
+    <select id="selectByPublisherId" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.publisher_id = #{publisherId} AND a.publisher_role = #{publisherRole}
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 根据课程ID查询公告 -->
+    <select id="selectByCourseId" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        WHERE a.course_id = #{courseId} AND a.status = 1
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 条件查询公告 -->
+    <select id="selectByCondition" resultType="Announcement">
+        SELECT a.id, a.title, a.content, a.category_id, ac.name AS category_name,
+               a.publisher_id, a.publisher_role, a.course_id, c.course_name,
+               a.scope, a.is_top, a.status, a.reject_reason,
+               a.publish_time, a.create_time, a.update_time,
+               CASE 
+                   WHEN a.publisher_role = 'admin' THEN admin.name
+                   WHEN a.publisher_role = 'teacher' THEN teacher.name
+                   ELSE '未知'
+               END AS publisher_name
+        FROM announcement a
+        LEFT JOIN announcement_category ac ON a.category_id = ac.id
+        LEFT JOIN course c ON a.course_id = c.id
+        LEFT JOIN admin ON a.publisher_id = admin.id AND a.publisher_role = 'admin'
+        LEFT JOIN teacher ON a.publisher_id = teacher.id AND a.publisher_role = 'teacher'
+        <where>
+            <if test="categoryId != null">
+                AND a.category_id = #{categoryId}
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{keyword}, '%') 
+                     OR a.content LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY a.is_top DESC, a.publish_time DESC
+    </select>
+
+    <!-- 新增公告 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO announcement (title, content, category_id, publisher_id, publisher_role,
+                                   course_id, scope, is_top, status, create_time, update_time)
+        VALUES (#{title}, #{content}, #{categoryId}, #{publisherId}, #{publisherRole},
+                #{courseId}, #{scope}, #{isTop}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 修改公告 -->
+    <update id="update">
+        UPDATE announcement
+        SET title = #{title},
+            content = #{content},
+            category_id = #{categoryId},
+            course_id = #{courseId},
+            scope = #{scope},
+            is_top = #{isTop},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除公告 -->
+    <delete id="deleteById">
+        DELETE FROM announcement WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除公告 -->
+    <delete id="deleteByIds">
+        DELETE FROM announcement WHERE id IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 更新公告状态 -->
+    <update id="updateStatus">
+        UPDATE announcement
+        SET status = #{status},
+            <if test="rejectReason != null">
+                reject_reason = #{rejectReason},
+            </if>
+            <if test="status == 1">
+                publish_time = NOW(),
+            </if>
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新置顶状态 -->
+    <update id="updateTop">
+        UPDATE announcement SET is_top = #{isTop}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+</mapper>

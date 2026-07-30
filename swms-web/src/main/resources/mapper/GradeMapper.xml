@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.GradeMapper">
+
+    <!-- 查询所有成绩 -->
+    <select id="selectAll" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        ORDER BY g.course_id, g.student_id
+    </select>
+
+    <!-- 根据ID查询成绩 -->
+    <select id="selectById" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.id = #{id}
+    </select>
+
+    <!-- 根据学生ID查询成绩 -->
+    <select id="selectByStudentId" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.student_id = #{studentId}
+        ORDER BY g.course_id
+    </select>
+
+    <!-- 根据课程ID查询成绩 -->
+    <select id="selectByCourseId" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.course_id = #{courseId}
+        ORDER BY s.studentId
+    </select>
+
+    <!-- 根据课程ID和教师ID查询成绩 -->
+    <select id="selectByCourseAndTeacher" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.course_id = #{courseId} AND g.teacher_id = #{teacherId}
+        ORDER BY s.studentId
+    </select>
+
+    <!-- 根据学生ID和课程ID查询成绩 -->
+    <select id="selectByStudentAndCourse" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.student_id = #{studentId} AND g.course_id = #{courseId}
+    </select>
+
+    <!-- 根据教师ID查询该教师所有课程的成绩 -->
+    <select id="selectByTeacherId" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.teacher_id = #{teacherId}
+        ORDER BY g.course_id, s.studentId
+    </select>
+
+    <!-- 根据状态查询成绩 -->
+    <select id="selectByStatus" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.status = #{status}
+        ORDER BY g.course_id, s.studentId
+    </select>
+
+    <!-- 查询申诉中的成绩 -->
+    <select id="selectAppealPending" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.appeal_status = 1
+        ORDER BY g.update_time DESC
+    </select>
+
+    <!-- 新增成绩 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO grade (student_id, course_id, teacher_id, daily_score, final_score, total_score,
+                          status, appeal_status, create_time, update_time)
+        VALUES (#{studentId}, #{courseId}, #{teacherId}, #{dailyScore}, #{finalScore}, #{totalScore},
+                #{status}, #{appealStatus}, NOW(), NOW())
+    </insert>
+
+    <!-- 修改成绩 -->
+    <update id="update">
+        UPDATE grade
+        SET daily_score = #{dailyScore},
+            final_score = #{finalScore},
+            total_score = #{totalScore},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除成绩 -->
+    <delete id="deleteById">
+        DELETE FROM grade WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除成绩 -->
+    <delete id="deleteByIds">
+        DELETE FROM grade WHERE id IN
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 更新成绩状态 -->
+    <update id="updateStatus">
+        UPDATE grade
+        SET status = #{status},
+            reject_reason = #{rejectReason},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新申诉状态 -->
+    <update id="updateAppealStatus">
+        UPDATE grade
+        SET appeal_status = #{appealStatus},
+            <if test="appealReply != null">
+                appeal_reply = #{appealReply},
+            </if>
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 批量新增成绩 -->
+    <insert id="batchInsert">
+        INSERT INTO grade (student_id, course_id, teacher_id, daily_score, final_score, total_score,
+                          status, appeal_status, create_time, update_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.studentId}, #{item.courseId}, #{item.teacherId}, #{item.dailyScore}, 
+             #{item.finalScore}, #{item.totalScore}, #{item.status}, #{item.appealStatus}, NOW(), NOW())
+        </foreach>
+    </insert>
+
+    <!-- 根据课程ID查询成绩统计 -->
+    <select id="selectByCourseIdForStats" resultType="Grade">
+        SELECT g.id, g.student_id, s.name AS student_name, s.studentId AS student_no,
+               g.course_id, c.course_name, c.course_no,
+               g.teacher_id, t.name AS teacher_name,
+               g.daily_score, g.final_score, g.total_score,
+               g.status, g.reject_reason, g.appeal_status, g.appeal_reason, g.appeal_reply,
+               g.create_time, g.update_time
+        FROM grade g
+        LEFT JOIN student s ON g.student_id = s.id
+        LEFT JOIN course c ON g.course_id = c.id
+        LEFT JOIN teacher t ON g.teacher_id = t.id
+        WHERE g.course_id = #{courseId} AND g.status = 1
+    </select>
+
+    <!-- 学生提交申诉 -->
+    <update id="submitAppeal">
+        UPDATE grade
+        SET appeal_status = 1,
+            appeal_reason = #{appealReason},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

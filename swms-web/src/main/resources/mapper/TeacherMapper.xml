@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.TeacherMapper">
+
+    <!-- 查询所有教师 -->
+    <select id="selectAllTeachers" resultType="Teacher">
+        select id,username,password,name,teacherId,gender,age,department,title,status
+        from teacher
+    </select>
+    <!-- 根据ID查询单个教师 -->
+    <select id="selectTeacherById" resultType="Teacher">
+        select id,username,password,name,teacherId,gender,age,department,title,status
+        from teacher
+        where id = #{id}
+    </select>
+    <!-- 新增教师，默认status为1（启用状态） -->
+    <insert id="insertTeacher">
+        insert into teacher(teacherId,username,password,name,age,gender,department,title,status)
+        values(#{teacherId},#{username},#{password},#{name},#{age},#{gender},#{department},#{title},1)
+    </insert>
+
+    <!-- 修改教师 -->
+    <update id="updateTeacher">
+        update teacher set
+            username=#{username},
+            password=#{password},
+            name=#{name},
+            age=#{age},
+            gender=#{gender},
+            department=#{department},
+            title=#{title},
+            status=#{status}
+        where id=#{id}
+    </update>
+
+    <!-- 删除教师 -->
+    <delete id="deleteTeacherById">
+        delete from teacher where id=#{id}
+    </delete>
+
+    <!-- 根据教师ID 查询自己所有授课课程（包含考试时间、教师姓名） -->
+    <select id="selectMyCourse" resultType="Course">
+        SELECT c.id, c.course_name, c.course_no, c.teacher_id, c.credit, c.max_num, c.selected_num, 
+               t.name AS teacher_name, c.selectable, c.exam_start_time, c.exam_end_time, c.hours
+        FROM course c
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+        WHERE c.teacher_id = #{teacherId}
+    </select>
+
+    <!-- 根据课程ID 查询该课程的选课学生名单 -->
+    <select id="selectStudentByCourseId" resultType="Student">
+        select s.id, s.name, s.age, s.gender, s.major, s.studentId
+        from student s
+        join student_course sc on s.id = sc.student_id
+        where sc.course_id = #{courseId}
+    </select>
+
+    <!-- 根据学生ID 删除选了该门课的学生 -->
+    <select id="deleteStudent">
+        delete from student_course where student_id = #{studentId} AND course_id = #{courseId}
+
+    </select>
+
+    <!-- 更新教师账号启用状态 -->
+    <update id="updateTeaStatus">
+        UPDATE `teacher`
+        SET `status` = #{status}
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 重置教师密码 -->
+    <update id="resetTeaPwd">
+        UPDATE `teacher`
+        SET `password` = #{initPassword}
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 根据用户名查询教师（登录校验用） -->
+    <select id="selectByUsername" resultType="Teacher">
+        select id,username,password,name,teacherId,gender,age,department,title,status
+        from teacher
+        where username = #{username}
+    </select>
+
+    <!-- 修改密码 -->
+    <update id="updatePassword">
+        update teacher
+        set password = #{newPassword}
+        where id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='提交作业'">
+<head><meta charset="UTF-8"><title>提交作业</title></head>
+<div th:fragment="content">
+    <h2>📝 提交作业 - <span th:text="${homework?.title}"></span></h2>
+
+    <div th:if="${isOverdue}" style="background:#fff3cd;border:1px solid #ffc107;color:#856404;padding:10px;border-radius:6px;margin-bottom:15px;">
+        ⚠️ 该作业已过截止时间，当前为补交提交
+    </div>
+
+    <div style="background:#ecf0f1;padding:15px;border-radius:8px;margin:15px 0;">
+        <p><strong>截止时间：</strong><span th:text="${homework?.deadline != null} ? ${#temporals.format(homework.deadline, 'yyyy-MM-dd HH:mm')} : '-'"></span></p>
+        <p><strong>总分：</strong><span th:text="${homework?.totalScore}"></span></p>
+    </div>
+
+    <div th:if="${submission != null}" style="background:#fff3e0;padding:10px;border-radius:6px;margin-bottom:15px;">
+        <p>您已于 <span th:text="${submission.submitTime != null} ? ${#temporals.format(submission.submitTime, 'yyyy-MM-dd HH:mm')} : '-'"></span> 提交过作业，可以重新提交（补交）。</p>
+    </div>
+
+    <form th:action="@{/student/doSubmitHomework}" method="post" enctype="multipart/form-data" style="max-width:700px;margin-top:15px;">
+        <input type="hidden" name="homeworkId" th:value="${homework.id}">
+        <table style="width:100%;">
+            <tr>
+                <td style="width:120px;text-align:right;padding:8px;vertical-align:top;">文字内容</td>
+                <td><textarea name="content" rows="6" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;" placeholder="请输入作业文字内容（可选）..." th:text="${submission?.content}"></textarea></td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;">上传文件</td>
+                <td>
+                    <input type="file" name="file" style="padding:8px;">
+                    <span th:if="${submission?.fileName != null}" style="color:#999;font-size:13px;">当前文件：<span th:text="${submission.fileName}"></span></span>
+                </td>
+            </tr>
+            <tr>
+                <td></td>
+                <td style="padding:8px;">
+                    <button type="submit" style="background:#27ae60;color:white;padding:8px 25px;border:none;border-radius:4px;cursor:pointer;">提交作业</button>
+                    <a th:href="@{/student/homeworkDetail(homeworkId=${homework.id})}" style="margin-left:10px;color:#7f8c8d;text-decoration:none;">取消</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+</html>

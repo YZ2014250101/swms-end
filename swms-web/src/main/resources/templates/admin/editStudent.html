@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='新增学生'">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑学生</title>
+</head>
+<div th:fragment="content">
+    <h2>编辑学生信息</h2>
+    <form action="/admin/update" method="post">
+        <!-- 隐藏域存储主键id，更新必须携带 -->
+        <input type="hidden" name="id" th:value="${stu.id}">
+        学号：<input name="studentId" th:value="${stu.studentId}"><br>
+        姓名：<input name="name" th:value="${stu.name}"><br>
+        年龄：<input type="number" name="age" th:value="${stu.age}"><br>
+        性别：
+        <input type="radio" name="gender" value="男" th:checked="${stu.gender == '男'}">男
+        <input type="radio" name="gender" value="女" th:checked="${stu.gender == '女'}">女
+        <br>
+        专业：<input name="major" th:value="${stu.major}"><br>
+        账号：<input name="username" th:value="${stu.username}"><br>
+        密码：<input name="password" th:value="${stu.password}"><br>
+        <button type="submit">保存修改</button>
+    </form>
+    <a href="/admin/studentList">返回列表</a>
+</div>
+</html>

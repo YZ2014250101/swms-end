@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='成绩申诉'">
+<head>
+    <meta charset="UTF-8">
+    <title>成绩申诉</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .appeal-container {
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        .grade-info {
+            background-color: #f8f9fa;
+            border-left: 4px solid #e67e22;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 25px;
+        }
+        .grade-info h3 { margin-top: 0; color: #2c3e50; }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-row .label { color: #666; font-weight: normal; }
+        .info-row .value { color: #2c3e50; font-weight: bold; }
+        .info-row .value.score-pass { color: #27ae60; }
+        .info-row .value.score-fail { color: #e74c3c; }
+        .appeal-form {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .appeal-form h3 { margin-top: 0; color: #e67e22; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+        .form-group textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 14px;
+        }
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #e67e22;
+            box-shadow: 0 0 0 3px rgba(230, 126, 34, 0.1);
+        }
+        .tips {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        .tips ul { margin: 5px 0 0 0; padding-left: 20px; }
+        .btn-group { display: flex; gap: 10px; }
+        .btn-submit {
+            background-color: #e67e22;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .btn-submit:hover { background-color: #d35400; }
+        .btn-cancel {
+            background-color: #95a5a6;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 4px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .btn-cancel:hover { background-color: #7f8c8d; }
+        .msg {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .existing-appeal {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .existing-appeal h4 { margin: 0 0 5px 0; color: #0c5460; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="appeal-container">
+        <h2>⚖️ 成绩申诉</h2>
+        
+        <div class="grade-info">
+            <h3>成绩信息</h3>
+            <div class="info-row">
+                <span class="label">课程名称</span>
+                <span class="value" th:text="${grade.courseName}"></span>
+            </div>
+            <div class="info-row">
+                <span class="label">课程编号</span>
+                <span class="value" th:text="${grade.courseNo}"></span>
+            </div>
+            <div class="info-row">
+                <span class="label">授课教师</span>
+                <span class="value" th:text="${grade.teacherName}"></span>
+            </div>
+            <div class="info-row">
+                <span class="label">平时成绩</span>
+                <span class="value" 
+                      th:classappend="${grade.dailyScore != null and grade.dailyScore >= 60} ? 'score-pass' : 
+                                       (${grade.dailyScore != null} ? 'score-fail' : '')"
+                      th:text="${grade.dailyScore} != null ? ${grade.dailyScore} : '-'">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">期末成绩</span>
+                <span class="value" 
+                      th:classappend="${grade.finalScore != null and grade.finalScore >= 60} ? 'score-pass' : 
+                                       (${grade.finalScore != null} ? 'score-fail' : '')"
+                      th:text="${grade.finalScore} != null ? ${grade.finalScore} : '-'">-</span>
+            </div>
+            <div class="info-row">
+                <span class="label">综合成绩</span>
+                <span class="value"
+                      th:classappend="${grade.totalScore != null and grade.totalScore >= 60} ? 'score-pass' : 
+                                       (${grade.totalScore != null} ? 'score-fail' : '')"
+                      th:text="${grade.totalScore} != null ? ${grade.totalScore} : '-'">-</span>
+            </div>
+        </div>
+        
+        <div class="existing-appeal" th:if="${grade.appealStatus == 1}">
+            <h4>您已提交申诉，正在等待教师处理...</h4>
+            <p style="margin: 5px 0 0 0;">申诉原因：<span th:text="${grade.appealReason}"></span></p>
+        </div>
+        
+        <div class="existing-appeal" th:if="${grade.appealStatus == 2}" style="background-color: #d4edda; border-color: #c3e6cb; color: #155724;">
+            <h4 style="color: #155724;">✅ 申诉已通过</h4>
+            <p style="margin: 5px 0 0 0;">教师回复：<span th:text="${grade.appealReply}"></span></p>
+        </div>
+        
+        <div class="existing-appeal" th:if="${grade.appealStatus == 3}" style="background-color: #f8d7da; border-color: #f5c6cb; color: #721c24;">
+            <h4 style="color: #721c24;">❌ 申诉已驳回</h4>
+            <p style="margin: 5px 0 0 0;">教师回复：<span th:text="${grade.appealReply}"></span></p>
+        </div>
+        
+        <div class="appeal-form" th:if="${grade.appealStatus == null or grade.appealStatus == 0}">
+            <h3>提交申诉</h3>
+            
+            <div class="tips">
+                <strong>📌 申诉注意事项：</strong>
+                <ul>
+                    <li>请详细描述您认为成绩有异议的原因</li>
+                    <li>提供具体的证据说明（如试卷题号、平时表现等）</li>
+                    <li>提交后将由授课教师进行审核</li>
+                    <li>审核结果将通过系统通知您</li>
+                </ul>
+            </div>
+            
+            <form th:action="@{/student/submitAppeal}" method="post">
+                <input type="hidden" name="gradeId" th:value="${grade.id}" />
+                
+                <div class="form-group">
+                    <label for="appealReason">申诉原因 <span style="color: red;">*</span></label>
+                    <textarea id="appealReason" name="appealReason" 
+                              placeholder="请详细说明申诉原因，例如：第3大题计算题步骤正确但被判错，平时作业全部提交..."
+                              required></textarea>
+                </div>
+                
+                <div class="btn-group">
+                    <button type="submit" class="btn-submit">提交申诉</button>
+                    <a href="/student/gradeList" class="btn-cancel">取消</a>
+                </div>
+            </form>
+        </div>
+        
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="/student/gradeList" style="color: #666; text-decoration: none;">← 返回成绩列表</a>
+        </div>
+    </div>
+</div>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='学期管理'">
+<head>
+    <meta charset="UTF-8">
+    <title>学期管理</title>
+   
+</head>
+<div th:fragment="content">
+    <h2>学期管理</h2>
+    
+    <!-- 当前学期信息 -->
+    <!-- 使用两个独立的 th:if 判断，确保不会因 th:else 失效而显示异常 -->
+    <div th:if="${currentSemester != null}" style="background-color: #e7f3ff; padding: 10px; margin: 10px 0; border-radius: 4px;">
+        <strong>当前学期：</strong>
+        <span th:text="${currentSemester.academicYear}"></span> 学年
+        <span th:text="${currentSemester.semesterName}"></span>
+        <span class="status-badge" th:classappend="'status-' + ${currentSemester.status}" 
+              th:text="${currentSemester.statusName}"></span>
+    </div>
+    <div th:if="${currentSemester == null}" style="background-color: #fff3cd; padding: 10px; margin: 10px 0; border-radius: 4px;">
+        <strong>提示：</strong> 尚未设置当前学期，请新增或选择一个学期。
+    </div>
+    
+    <p>
+        <a href="/admin/toAddSemester">[新增学期]</a>
+    </p>
+    
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>学年</th>
+            <th>学期</th>
+            <th>起止日期</th>
+            <th>选课时间段</th>
+            <th>考试时间段</th>
+            <th>成绩录入时间段</th>
+            <th>学期状态</th>
+            <th>是否当前</th>
+            <th>操作</th>
+        </tr>
+        <tr th:each="semester : ${semesterList}">
+            <td th:text="${semester.academicYear}"></td>
+            <td th:text="${semester.semesterName}"></td>
+            <td>
+                <span th:text="${semester.startDate}"></span> ~ <span th:text="${semester.endDate}"></span>
+            </td>
+            <td>
+                <!-- 选课时间段：开始和结束时间都存在才显示 -->
+                <span th:if="${semester.selectStartTime != null and semester.selectStartTime != '' and semester.selectEndTime != null and semester.selectEndTime != ''}">
+                    <span th:text="${semester.selectStartTime}"></span><br>
+                    至 <span th:text="${semester.selectEndTime}"></span>
+                </span>
+                <span th:if="${semester.selectStartTime == null or semester.selectStartTime == '' or semester.selectEndTime == null or semester.selectEndTime == ''}" style="color:gray;">未设置</span>
+            </td>
+            <td>
+                <!-- 考试时间段：开始和结束时间都存在才显示 -->
+                <span th:if="${semester.examStartTime != null and semester.examStartTime != '' and semester.examEndTime != null and semester.examEndTime != ''}">
+                    <span th:text="${semester.examStartTime}"></span><br>
+                    至 <span th:text="${semester.examEndTime}"></span>
+                </span>
+                <span th:if="${semester.examStartTime == null or semester.examStartTime == '' or semester.examEndTime == null or semester.examEndTime == ''}" style="color:gray;">未设置</span>
+            </td>
+            <td>
+                <!-- 成绩录入时间段：开始和结束时间都存在才显示 -->
+                <span th:if="${semester.gradeStartTime != null and semester.gradeStartTime != '' and semester.gradeEndTime != null and semester.gradeEndTime != ''}">
+                    <span th:text="${semester.gradeStartTime}"></span><br>
+                    至 <span th:text="${semester.gradeEndTime}"></span>
+                </span>
+                <span th:if="${semester.gradeStartTime == null or semester.gradeStartTime == '' or semester.gradeEndTime == null or semester.gradeEndTime == ''}" style="color:gray;">未设置</span>
+            </td>
+            <td>
+
+                <br>
+                <!-- 使用data-id存储学期ID，通过JavaScript跳转 -->
+                <select class="status-select" th:data-id="${semester.id}">
+                    <option value="0" th:selected="${semester.status == 0}">开学</option>
+                    <option value="1" th:selected="${semester.status == 1}">期中</option>
+                        <option value="2" th:selected="${semester.status == 2}">期末</option>
+                    <option value="3" th:selected="${semester.status == 3}">放假</option>
+                </select>
+            </td>
+            <td>
+                <span th:if="${semester.isCurrent == 1}" class="current-tag">✓ 当前</span>
+                <span th:else>
+                    <a th:href="@{/admin/setCurrentSemester(id=${semester.id})}">[设为当前]</a>
+                </span>
+            </td>
+            <td>
+                <a th:href="@{'/admin/toEditSemester?id=' + ${semester.id}}">编辑</a>
+                <a th:href="@{'/admin/deleteSemester?id=' + ${semester.id}}" 
+                   onclick="return confirm('确定删除该学期吗？')">删除</a>
+            </td>
+        </tr>
+    </table>
+
+    <!-- JavaScript处理下拉框状态切换 -->
+    <script th:inline="javascript">
+        document.querySelectorAll('.status-select').forEach(function(select) {
+            select.addEventListener('change', function() {
+                var id = this.getAttribute('data-id');
+                var status = this.value;
+                window.location.href = '/admin/updateSemesterStatus?id=' + id + '&status=' + status;
+            });
+        });
+    </script>
+</div>
+</html>

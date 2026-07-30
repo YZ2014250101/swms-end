@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='新增教师'">
+<head>
+    <meta charset="UTF-8">
+    <title>新增教师</title>
+</head>
+<div th:fragment="content">
+    <h2>新增教师</h2>
+    <a href="/admin/teacherList">返回教师列表</a>
+    <form action="/admin/addTeacher" method="post">
+        <table>
+            <tr>
+                <td>教师工号：</td>
+                <td><input type="text" name="teacherId" required></td>
+            </tr>
+            <tr>
+                <td>登录账号：</td>
+                <td><input type="text" name="username" required></td>
+            </tr>
+            <tr>
+                <td>登录密码：</td>
+                <td><input type="password" name="password" required></td>
+            </tr>
+            <tr>
+                <td>教师姓名：</td>
+                <td><input type="text" name="name" required></td>
+            </tr>
+            <tr>
+                <td>年龄：</td>
+                <td><input type="number" name="age" required min="18" max="65"></td>
+            </tr>
+            <tr>
+                <td>性别：</td>
+                <td>
+                    <input type="radio" name="gender" value="男" checked>男
+                    <input type="radio" name="gender" value="女">女
+                </td>
+            </tr>
+            <tr>
+                <td>所属院系：</td>
+                <td><input type="text" name="department" required placeholder="如：计算机学院"></td>
+            </tr>
+            <tr>
+                <td>职称：</td>
+                <td>
+                    <select name="title" required>
+                        <option value="">请选择职称</option>
+                        <option value="助教">助教</option>
+                        <option value="讲师">讲师</option>
+                        <option value="副教授">副教授</option>
+                        <option value="教授">教授</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <br>
+                    <button type="submit">保存</button>
+                    <a href="/admin/teacherList">取消</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+</html>

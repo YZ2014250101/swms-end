@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='选课学生名单'">
+<head>
+    <meta charset="UTF-8">
+    <title>选课学生名单</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-header {
+            background-color: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .course-header h2 { margin: 0; }
+        .toolbar { margin-bottom: 15px; display: flex; gap: 10px; }
+        .toolbar a, .toolbar button {
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-export { background-color: #f39c12; }
+        .btn-back { background-color: #95a5a6; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #27ae60; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .count-info { margin-bottom: 10px; color: #555; }
+        .msg { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; padding: 10px 15px; border-radius: 4px; margin-bottom: 15px; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="course-header">
+        <h2 th:text="${course.courseName}"></h2>
+        <span th:text="'课程编号：' + ${course.courseNo}"></span>
+    </div>
+    
+    <div class="toolbar">
+        <a th:href="@{'/teacher/exportStudentList?courseId=' + ${course.id}}" class="btn-export">📥 导出学生名单(CSV)</a>
+        <a th:href="@{'/teacher/gradeInput?courseId=' + ${course.id}}" class="btn-export">成绩录入</a>
+        <a th:href="@{'/teacher/gradeManagement'}" class="btn-back">← 返回课程列表</a>
+    </div>
+    
+    <div class="count-info">
+        共 <strong th:text="${#lists.size(studentList)}"></strong> 名学生
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>性别</th>
+                <th>专业</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(studentList)}">
+                <td colspan="5" class="empty-msg">暂无选课学生</td>
+            </tr>
+            <tr th:each="student, stat : ${studentList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${student.studentId}"></td>
+                <td th:text="${student.name}"></td>
+                <td th:text="${student.gender}"></td>
+                <td th:text="${student.major}"></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</html>

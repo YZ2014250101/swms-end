@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='教师列表'">
+
+<head>
+    <meta charset="UTF-8">
+    <title>教师管理</title>
+</head>
+<div th:fragment="content">
+    <h2>教师管理</h2>
+    <p>
+        <a href="/admin/studentList">学生列表</a> |
+        <a href="/admin/teacherList">教师列表</a> |
+        <a href="/admin/toAddTea">[新增教师]</a>
+    </p>
+    <table border="1" cellpadding="8">
+        <tr>
+            <th>教师工号</th>
+            <th>姓名</th>
+            <th>年龄</th>
+            <th>性别</th>
+            <th>职称</th>
+            <th>所属院系</th>
+            <th>账号状态</th>
+            <th>操作</th>
+        </tr>
+        <tr th:each="teacher : ${teaList}">
+            <td th:text="${teacher.teacherId}"></td>
+            <td th:text="${teacher.name}"></td>
+            <td th:text="${teacher.age}"></td>
+            <td th:text="${teacher.gender}"></td>
+            <td th:text="${teacher.title}"></td>
+            <td th:text="${teacher.department}"></td>
+            <td>
+                <span th:if="${teacher.status == 1}" style="color:green;">已启用</span>
+                <span th:if="${teacher.status == 0}" style="color:red;">已禁用</span>
+            </td>
+            <td>
+                <a th:href="@{'/admin/toEditTea?id=' + ${teacher.id}}">编辑</a>
+                <a th:href="@{/admin/updateTeaStatus(id=${teacher.id}, status=${teacher.status == 1 ? 0 : 1})}">
+                    <span th:text="${teacher.status == 1 ? '禁用' : '启用'}"></span>
+                </a>
+                <a th:href="@{'/admin/resetTeaPwd?id=' + ${teacher.id}}">重置密码</a>
+            </td>
+        </tr>
+    </table>
+</div>
+</html>

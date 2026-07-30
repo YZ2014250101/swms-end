@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html th:replace="layout/adminBase :: body" th:attr="pageTitle='新增课程'">
+<div th:fragment="content">
+    <h2>新增课程</h2>
+    <form th:action="@{/admin/addCourse}" method="post">
+        <table>
+            <tr>
+                <td>课程编号：</td>
+                <td><input type="text" name="courseNo" required></td>
+            </tr>
+            <tr>
+                <td>课程名称：</td>
+                <td><input type="text" name="courseName" required></td>
+            </tr>
+            <tr>
+                <td>授课教师：</td>
+                <td>
+                    <select name="teacherId" required>
+                        <option value="">请选择教师</option>
+                        <option th:each="teacher : ${teacherList}" th:value="${teacher.id}" th:text="${teacher.name}"></option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>学分：</td>
+                <td><input type="number" name="credit" required min="1"></td>
+            </tr>
+            <tr>
+                <td>最大选课人数：</td>
+                <td><input type="number" name="maxNum" required min="1"></td>
+            </tr>
+            <tr>
+                <td colspan="2"><hr></td>
+            </tr>
+            <tr>
+                <td colspan="2"><strong>排课信息：</strong></td>
+            </tr>
+            <tr>
+                <td>星期：</td>
+                <td>
+                    <select name="weekDay" required>
+                        <option value="1">周一</option>
+                        <option value="2">周二</option>
+                        <option value="3">周三</option>
+                        <option value="4">周四</option>
+                        <option value="5">周五</option>
+                        <option value="6">周六</option>
+                        <option value="7">周日</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>开始节次：</td>
+                <td><input type="number" name="startSection" required min="1" max="12"></td>
+            </tr>
+            <tr>
+                <td>结束节次：</td>
+                <td><input type="number" name="endSection" required min="1" max="12"></td>
+            </tr>
+            <tr>
+                <td>教室：</td>
+                <td><input type="text" name="classroom" required></td>
+            </tr>
+            <tr>
+                <td>周数范围：</td>
+                <td><input type="text" name="weekRange" placeholder="如：1-16" required></td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <br>
+                    <input type="submit" value="提交">
+                    <a href="/admin/courseList">取消</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+</html>

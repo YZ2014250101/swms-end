@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='驳回公告'">
+<head>
+    <meta charset="UTF-8">
+    <title>驳回公告</title>
+    <style>
+        .form-container { max-width: 500px; margin: 40px auto; padding: 20px; background-color: #f8f9fa; border-radius: 8px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+        .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; resize: vertical; min-height: 100px; }
+        .btn-group { text-align: center; margin-top: 20px; }
+        .btn-group button { padding: 8px 24px; margin: 0 10px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-primary { background-color: #e74c3c; color: white; }
+        .btn-secondary { background-color: #95a5a6; color: white; }
+        .info-box { background-color: #fff3cd; padding: 10px; border-radius: 4px; margin-bottom: 20px; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="form-container">
+        <h2 style="text-align: center; color: #e74c3c;">驳回公告</h2>
+        
+        <div class="info-box">
+            <p><strong>公告标题：</strong><span th:text="${announcement.title}"></span></p>
+            <p><strong>发布人：</strong><span th:text="${announcement.publisherName}"></span></p>
+            <p><strong>公告内容：</strong><span th:text="${announcement.content}"></span></p>
+        </div>
+        
+        <form th:action="@{/admin/rejectAnnouncement}" method="post">
+            <input type="hidden" name="id" th:value="${announcement.id}" />
+            
+            <div class="form-group">
+                <label>驳回原因</label>
+                <textarea name="rejectReason" required placeholder="请输入驳回原因，通知发布人修改"></textarea>
+            </div>
+            
+            <div class="btn-group">
+                <button type="submit" class="btn-primary">确认驳回</button>
+                <button type="button" class="btn-secondary" onclick="history.back()">取消</button>
+            </div>
+        </form>
+    </div>
+</div>
+</html>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.MajorMapper">
+    <select id="selectAll" resultType="Major">
+        SELECT m.*, d.name AS department_name FROM major m LEFT JOIN department d ON m.department_id = d.id ORDER BY m.id DESC
+    </select>
+    <select id="selectByDepartmentId" resultType="Major">
+        SELECT m.*, d.name AS department_name FROM major m LEFT JOIN department d ON m.department_id = d.id WHERE m.department_id = #{departmentId} ORDER BY m.id DESC
+    </select>
+    <select id="selectById" resultType="Major">
+        SELECT m.*, d.name AS department_name FROM major m LEFT JOIN department d ON m.department_id = d.id WHERE m.id = #{id}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO major (name, code, department_id, description, status, create_time, update_time)
+        VALUES (#{name}, #{code}, #{departmentId}, #{description}, #{status}, NOW(), NOW())
+    </insert>
+    <update id="update">
+        UPDATE major SET name=#{name}, code=#{code}, department_id=#{departmentId}, description=#{description}, status=#{status}, update_time=NOW() WHERE id=#{id}
+    </update>
+    <delete id="deleteById">
+        DELETE FROM major WHERE id=#{id}
+    </delete>
+</mapper>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='可选课程'">
+<div th:fragment="content">
+    <h2>可选课程列表</h2>
+    <p style="color:red" th:text="${msg}" th:if="${msg}"></p>
+    
+    <!-- 选课时间区间提示 -->
+    <p>
+        <strong>选课时间区间：</strong>
+        <span th:if="${selectStartTime != '' and selectEndTime != ''}" style="color:blue;">
+            <span th:text="${selectStartTime}"></span> 至 <span th:text="${selectEndTime}"></span>
+        </span>
+        <span th:if="${selectStartTime == '' or selectEndTime == ''}" style="color:gray;">未设置（不限制时间段）</span>
+        <span th:if="${globalSelectable and inSelectTimeRange}" style="color:green;"> ✅ 选课进行中</span>
+        <span th:if="${globalSelectable and !inSelectTimeRange}" style="color:red;"> ⏰ 当前不在选课时间段</span>
+    </p>
+    
+    <p th:if="${!globalSelectable}" style="color:red;font-weight:bold;">
+        ⚠️ 当前选课系统已关闭，请等待管理员开启后再进行选课
+    </p>
+    
+    <table border="1">
+        <tr>
+            <th>课程编号</th>
+            <th>课程名称</th>
+            <th>授课教师</th>
+            <th>学分</th>
+            <th>已选人数/最大选择人数</th>
+            <th>选课状态</th>
+            <th>操作</th>
+        </tr>
+        <tr th:each="course : ${courseList}">
+            <td th:text="${course.courseNo}"></td>
+            <td th:text="${course.courseName}"></td>
+            <td th:text="${course.teacherName}"></td>
+            <td th:text="${course.credit}"></td>
+            <td><span th:text="${course.selectedNum}"></span>/<span th:text="${course.maxNum}"></span></td>
+            <td>
+                <span th:if="${globalSelectable and inSelectTimeRange and course.selectable == 1}" style="color:green;">开放选课</span>
+                <span th:if="${!globalSelectable or !inSelectTimeRange or course.selectable != 1}" style="color:red;">选课关闭</span>
+            </td>
+            <td>
+                <!-- 同时满足：总开关开启、在时间段内、课程开放选课 -->
+                <a th:if="${globalSelectable && inSelectTimeRange && course.selectable == 1}" th:href="@{'/student/selectCourse?courseId=' + ${course.id}}">选课</a>
+                <span th:if="${!globalSelectable}" style="color:gray;">选课系统已关闭</span>
+                <span th:if="${globalSelectable && !inSelectTimeRange}" style="color:gray;">不在选课时间段</span>
+                <span th:if="${globalSelectable && inSelectTimeRange && course.selectable != 1}" style="color:gray;">选课未开放</span>
+            </td>
+        </tr>
+    </table>
+    <a href="/student/myCourse">查看我的已选课程</a>
+</div>
+</html>

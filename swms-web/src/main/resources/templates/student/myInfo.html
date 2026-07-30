@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html th:replace="layout/studentBase :: body" th:attr="pageTitle='我的个人信息'">
+<head>
+    <meta charset="UTF-8">
+    <title>我的个人信息</title>
+</head>
+<div th:fragment="content">
+    <h2>我的学生信息</h2>
+    <p style="color:green;" th:text="${msg}" th:if="${msg != null}"></p>
+    <p>学号：<span th:text="${stu.studentId}"></span></p>
+    <p>姓名：<span th:text="${stu.name}"></span></p>
+    <p>年龄：<span th:text="${stu.age}"></span></p>
+    <p>性别：<span th:text="${stu.gender}"></span></p>
+    <p>专业：<span th:text="${stu.major}"></span></p>
+    <p>账号：<span th:text="${stu.username}"></span></p>
+    
+    <!-- 当前学期信息 -->
+    <!-- 使用两个独立的 th:if 判断，确保不会因 th:else 失效而显示异常 -->
+    <div th:if="${currentSemester != null}" class="semester-info">
+        <h3>📅 当前学期信息</h3>
+        <table>
+            <tr>
+                <td>学年：</td>
+                <td th:text="${currentSemester.academicYear}"></td>
+            </tr>
+            <tr>
+                <td>学期：</td>
+                <td th:text="${currentSemester.semesterName}"></td>
+            </tr>
+            <tr>
+                <td>起止日期：</td>
+                <td>
+                    <span th:text="${currentSemester.startDate}"></span> 
+                    至 
+                    <span th:text="${currentSemester.endDate}"></span>
+                </td>
+            </tr>
+            <tr>
+                <td>选课时间段：</td>
+                <td>
+                    <!-- 选课时间段：开始和结束时间都存在才显示 -->
+                    <span th:if="${currentSemester.selectStartTime != null and currentSemester.selectStartTime != '' and currentSemester.selectEndTime != null and currentSemester.selectEndTime != ''}" class="time-range">
+                        <span th:text="${currentSemester.selectStartTime}"></span>
+                        至
+                        <span th:text="${currentSemester.selectEndTime}"></span>
+                    </span>
+                    <span th:if="${currentSemester.selectStartTime == '' or currentSemester.selectEndTime == ''}" style="color:gray;">暂未设置</span>
+                </td>
+            </tr>
+            <tr>
+                <td>考试时间段：</td>
+                <td>
+                    <!-- 考试时间段：开始和结束时间都存在才显示 -->
+                    <span th:if="${currentSemester.examStartTime != null and currentSemester.examStartTime != '' and currentSemester.examEndTime != null and currentSemester.examEndTime != ''}" class="time-range">
+                        <span th:text="${currentSemester.examStartTime}"></span>
+                        至
+                        <span th:text="${currentSemester.examEndTime}"></span>
+                    </span>
+                    <span th:if="${currentSemester.examStartTime == '' or currentSemester.examEndTime == ''}" style="color:gray;">暂未设置</span>
+                </td>
+            </tr>
+            <tr>
+                <td>成绩录入时间段：</td>
+                <td>
+                    <!-- 成绩录入时间段：开始和结束时间都存在才显示 -->
+                    <span th:if="${currentSemester.gradeStartTime != null and currentSemester.gradeStartTime != '' and currentSemester.gradeEndTime != null and currentSemester.gradeEndTime != ''}" class="time-range">
+                        <span th:text="${currentSemester.gradeStartTime}"></span>
+                        至
+                        <span th:text="${currentSemester.gradeEndTime}"></span>
+                    </span>
+                    <span th:if="${currentSemester.gradeStartTime == '' or currentSemester.gradeEndTime == ''}" style="color:gray;">暂未设置</span>
+                </td>
+            </tr>
+            <tr>
+                <td>学期状态：</td>
+                <td>
+                    <span class="status-badge" th:classappend="'status-' + ${currentSemester.status}" 
+                          th:text="${currentSemester.statusName}"></span>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <div th:if="${currentSemester == null}" class="no-semester">
+        ⚠️ 当前尚未设置学期信息，请等待管理员设置。
+    </div>
+    
+    <br>
+    <a href="/student/courseList" >选课</a>
+    <a href="/student/study/timetable" >我的课表</a>
+    <a href="/student/changePassword" >修改密码</a>
+</div>
+</html>

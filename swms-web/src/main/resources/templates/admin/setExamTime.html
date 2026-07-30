@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html th:replace="layout/adminBase :: body" th:attr="pageTitle='设置考试时间'">
+<div th:fragment="content">
+    <h2>设置考试时间</h2>
+    <p>
+        <strong>课程：</strong>
+        <span th:text="${course.courseName}"></span>
+        （<span th:text="${course.courseNo}"></span>）
+    </p>
+    
+    <form th:action="@{/admin/saveExamTime}" method="post">
+        <input type="hidden" name="id" th:value="${course.id}">
+        
+        <table>
+            <tr>
+                <td>考试开始时间：</td>
+                <td>
+                    <input type="text" name="examStartTime" 
+                           th:value="${course.examStartTime}" 
+                           placeholder="格式：2025-12-20 09:00:00">
+                    <br>
+                    <span style="color:gray;font-size:small;">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td>考试结束时间：</td>
+                <td>
+                    <input type="text" name="examEndTime" 
+                           th:value="${course.examEndTime}" 
+                           placeholder="格式：2025-12-20 18:00:00">
+                    <br>
+                    <span style="color:gray;font-size:small;">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <button type="submit">保存</button>
+                    <a th:href="@{/admin/courseList}">返回</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+</html>

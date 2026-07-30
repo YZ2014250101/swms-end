@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='作业管理'">
+<head><meta charset="UTF-8"><title>作业管理</title></head>
+<div th:fragment="content">
+    <h2>📝 作业管理</h2>
+    <p>请选择要管理作业的课程：</p>
+    <table>
+        <thead>
+            <tr><th>课程名称</th><th>学分</th><th>选课人数</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(courseList)}">
+                <td colspan="4" style="text-align:center;color:#999;padding:30px;">暂无授课课程</td>
+            </tr>
+            <tr th:each="c : ${courseList}">
+                <td th:text="${c.courseName}"></td>
+                <td th:text="${c.credit}"></td>
+                <td th:text="${c.selectedNum}"></td>
+                <td>
+                    <a th:href="@{/teacher/homeworkList(courseId=${c.id})}" style="color:#3498db;text-decoration:none;">管理作业 →</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</html>

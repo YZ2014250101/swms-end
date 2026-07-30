@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='成绩录入'">
+<head>
+    <meta charset="UTF-8">
+    <title>成绩录入</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-header {
+            background-color: #4a90d9;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .course-header h2 { margin: 0; }
+        .toolbar { margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .toolbar a, .toolbar button {
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-save { background-color: #4a90d9; }
+        .btn-publish { background-color: #27ae60; }
+        .btn-export { background-color: #f39c12; }
+        .btn-list { background-color: #3498db; }
+        .btn-batch { background-color: #9b59b6; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #4a90d9; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .score-input {
+            width: 80px;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            text-align: center;
+        }
+        .status-badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; }
+        .status-0 { background-color: #f39c12; color: white; }
+        .status-1 { background-color: #27ae60; color: white; }
+        .status-2 { background-color: #e74c3c; color: white; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .info-tip {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .score-formula {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        a { color: #4a90d9; text-decoration: none; margin: 0 5px; }
+        a.delete { color: #e74c3c; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="course-header">
+        <h2 th:text="${course.courseName}"></h2>
+        <span th:text="'课程编号：' + ${course.courseNo}"></span>
+    </div>
+
+    <div class="score-formula">
+        📐 综合成绩 = 平时成绩 × 30% + 期末成绩 × 70%（系统自动计算）
+    </div>
+
+    <div class="toolbar">
+        <a th:href="@{'/teacher/exportGrade?courseId=' + ${course.id}}" class="btn-export">导出成绩</a>
+        <a th:href="@{'/teacher/studentListForGrade?courseId=' + ${course.id}}" class="btn-list">查看名单</a>
+        <a th:href="@{'/teacher/gradeManagement'}" class="btn-list">← 返回课程列表</a>
+    </div>
+
+    <form id="gradeForm" th:action="@{/teacher/batchSaveGrade}" method="post" onsubmit="return checkSelect()">
+        <input type="hidden" name="courseId" th:value="${course.id}" />
+
+        <table>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" onclick="toggleAll(this)" /></th>
+                    <th>序号</th>
+                    <th>学号</th>
+                    <th>姓名</th>
+                    <th>平时成绩 (0-100)</th>
+                    <th>期末成绩 (0-100)</th>
+                    <th>综合成绩</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(studentList)}">
+                    <td colspan="9" class="empty-msg">暂无选课学生</td>
+                </tr>
+                <tr th:each="student, stat : ${studentList}">
+                    <td>
+                        <input type="checkbox" name="studentIds" th:value="${student.id}" />
+                    </td>
+                    <td th:text="${stat.count}"></td>
+                    <td th:text="${student.studentId}"></td>
+                    <td th:text="${student.name}"></td>
+                    <td>
+                        <input type="number" name="dailyScores" class="score-input"
+                               min="0" max="100" step="0.1"
+                               th:value="${gradeList.size() > stat.index ? gradeList[stat.index].dailyScore : ''}"
+                               onchange="calcTotal(this)" />
+                    </td>
+                    <td>
+                        <input type="number" name="finalScores" class="score-input"
+                               min="0" max="100" step="0.1"
+                               th:value="${gradeList.size() > stat.index ? gradeList[stat.index].finalScore : ''}"
+                               onchange="calcTotal(this)" />
+                    </td>
+                    <td>
+                        <span class="total-score"
+                              th:text="${gradeList.size() > stat.index ? gradeList[stat.index].totalScore : '-'}"
+                              id="total_${student.id}">-</span>
+                    </td>
+                    <td>
+                        <span th:if="${gradeList.size() > stat.index and gradeList[stat.index].status == 0}" class="status-badge status-0">待审核</span>
+                        <span th:if="${gradeList.size() > stat.index and gradeList[stat.index].status == 1}" class="status-badge status-1">已发布</span>
+                        <span th:if="${gradeList.size() > stat.index and gradeList[stat.index].status == 2}" class="status-badge status-2">已驳回</span>
+                        <span th:if="${gradeList.size() <= stat.index}">-</span>
+                    </td>
+                    <td>
+                        <a th:if="${gradeList.size() > stat.index and gradeList[stat.index].status == 0}"
+                           th:href="@{'/teacher/publishGrade?id=' + ${gradeList[stat.index].id}}">发布</a>
+                        <a th:if="${gradeList.size() > stat.index and gradeList[stat.index].id != null}"
+                           th:href="@{'/teacher/deleteGrade?id=' + ${gradeList[stat.index].id}}"
+                           class="delete" onclick="return confirm('确定删除该成绩吗？')">删除</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div style="margin-top: 15px; text-align: left;">
+            <button type="submit" class="btn-save">批量保存成绩</button>
+        </div>
+    </form>
+
+    <script>
+        function toggleAll(cb) {
+            document.querySelectorAll('input[name="studentIds"]').forEach(function(checkbox) {
+                checkbox.checked = cb.checked;
+            });
+        }
+
+        function calcTotal(input) {
+            var row = input.closest('tr');
+            var dailyInput = row.querySelector('input[name="dailyScores"]');
+            var finalInput = row.querySelector('input[name="finalScores"]');
+            var totalSpan = row.querySelector('.total-score');
+
+            var daily = parseFloat(dailyInput.value);
+            var finalScore = parseFloat(finalInput.value);
+
+            if (!isNaN(daily) && !isNaN(finalScore)) {
+                var total = daily * 0.3 + finalScore * 0.7;
+                totalSpan.textContent = total.toFixed(2);
+            } else {
+                totalSpan.textContent = '-';
+            }
+        }
+
+        function checkSelect(){
+            const checked = document.querySelectorAll('input[name="studentIds"]:checked');
+            if(checked.length === 0){
+                alert("请至少勾选一名学生！");
+                return false; // 阻止表单提交
+            }
+            return true;
+        }
+    </script>
+</div>
+</html>

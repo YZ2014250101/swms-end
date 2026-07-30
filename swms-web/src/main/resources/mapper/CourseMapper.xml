@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.CourseMapper">
+
+    <!-- 查询所有课程（带授课教师姓名） -->
+    <select id="selectAllCourse" resultType="Course">
+        SELECT c.id, c.course_name, c.course_no, c.teacher_id, c.credit, c.max_num, c.selected_num, 
+               t.name AS teacher_name, c.selectable, c.exam_start_time, c.exam_end_time, c.hours
+        FROM course c
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+    </select>
+
+    <!-- 根据教师ID查询自己的授课课程 -->
+    <select id="selectCoursesByTeacherId" resultType="Course">
+        SELECT c.id, c.course_no, c.course_name, c.teacher_id, c.credit, c.max_num, c.selected_num, 
+               t.name AS teacher_name, c.selectable, c.exam_start_time, c.exam_end_time, c.hours
+        FROM course c
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+        WHERE c.teacher_id = #{teacherId}
+    </select>
+
+    <!-- 根据学生ID查询已选课程（关联中间表） -->
+    <select id="selectSelectedCoursesByStudentId" resultType="Course">
+        SELECT c.id, c.course_no, c.course_name, c.teacher_id, c.credit, c.max_num, c.selected_num, 
+               t.name AS teacher_name, c.selectable, c.exam_start_time, c.exam_end_time, c.hours
+        FROM student_course sc
+        LEFT JOIN course c ON sc.course_id = c.id
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+        WHERE sc.student_id = #{studentId}
+    </select>
+    
+    <!-- 根据课程id查询课程信息 -->
+    <select id="selectCourseById" resultType="Course">
+        SELECT c.id, c.course_no, c.course_name, c.teacher_id, c.credit, c.max_num, c.selected_num, 
+               t.name AS teacher_name, c.selectable, c.exam_start_time, c.exam_end_time, c.hours
+        FROM course c
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+        WHERE c.id = #{id}
+    </select>
+    
+    <!-- 新增课程，useGeneratedKeys="true"表示使用数据库自增主键，keyProperty="id"将自增ID回填到course对象的id属性 -->
+    <insert id="insertCourse" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO course (course_no, course_name, teacher_id, credit, max_num, selected_num, selectable, exam_start_time, exam_end_time, hours)
+        VALUES (#{courseNo}, #{courseName}, #{teacherId}, #{credit}, #{maxNum}, 0, 0, #{examStartTime}, #{examEndTime}, #{hours})
+    </insert>
+
+    <!-- 修改课程 -->
+    <update id="updateCourse">
+        UPDATE course
+        SET course_no = #{courseNo},
+            course_name = #{courseName},
+            teacher_id = #{teacherId},
+            credit = #{credit},
+            max_num = #{maxNum},
+            exam_start_time = #{examStartTime},
+            exam_end_time = #{examEndTime},
+            hours = #{hours}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除课程 -->
+    <delete id="deleteCourseById">
+        DELETE FROM course WHERE id = #{id}
+    </delete>
+
+    <!-- 选课人数 +1 -->
+    <update id="incSelectedNum">
+        UPDATE course SET selected_num = selected_num + 1 WHERE id = #{courseId}
+    </update>
+
+    <!-- 退选人数 -1 -->
+    <update id="decSelectedNum">
+        UPDATE course SET selected_num = selected_num - 1 WHERE id = #{courseId}
+    </update>
+
+    <!-- 更新选课开关状态 -->
+    <update id="updateSelectable">
+        UPDATE course SET selectable = #{selectable} WHERE id = #{id}
+    </update>
+
+    <!-- 更新课程考试时间 -->
+    <update id="updateExamTime">
+        UPDATE course SET exam_start_time = #{examStartTime}, exam_end_time = #{examEndTime} WHERE id = #{id}
+    </update>
+
+</mapper>

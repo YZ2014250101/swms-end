@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='课程作业'">
+<head><meta charset="UTF-8"><title>课程作业</title></head>
+<div th:fragment="content">
+    <h2>📚 <span th:text="${course?.courseName}"></span> - 作业列表</h2>
+
+    <div th:if="${msg}" style="background:#d4edda;border:1px solid #28a745;color:#155724;padding:10px;border-radius:6px;margin-bottom:15px;">
+        <span th:text="${msg}"></span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>作业标题</th>
+                <th>截止时间</th>
+                <th>总分</th>
+                <th>附件</th>
+                <th>提交状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(homeworkList)}">
+                <td colspan="7" style="text-align:center;color:#999;padding:30px;">暂无作业</td>
+            </tr>
+            <tr th:each="hw,stat : ${homeworkList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${hw.title}"></td>
+                <td th:text="${hw.deadline != null} ? ${#temporals.format(hw.deadline, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                <td th:text="${hw.totalScore}"></td>
+                <td>
+                    <a th:if="${hw.attachmentName != null}" th:href="@{/student/downloadHomework(homeworkId=${hw.id})}" style="color:#3498db;" th:text="${hw.attachmentName}"></a>
+                    <span th:if="${hw.attachmentName == null}">-</span>
+                </td>
+                <td>
+                    <span th:if="${hw.description == '已批改'}" style="color:#27ae60;font-weight:bold;">✅ 已批改</span>
+                    <span th:if="${hw.description == '已提交'}" style="color:#f39c12;">📝 已提交</span>
+                    <span th:if="${hw.description == '未提交'}" style="color:#e74c3c;">❌ 未提交</span>
+                </td>
+                <td>
+                    <a th:href="@{/student/homeworkDetail(homeworkId=${hw.id})}" style="color:#3498db;text-decoration:none;">详情</a>
+                    <a th:href="@{/student/submitHomework(homeworkId=${hw.id})}" style="color:#27ae60;text-decoration:none;margin-left:8px;">提交/补交</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="margin-top:15px;">
+        <a href="/student/myHomework" style="color:#3498db;text-decoration:none;">← 返回课程选择</a>
+    </div>
+</div>
+</html>

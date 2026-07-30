@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='学生列表'">
+
+<head>
+    <meta charset="UTF-8">
+    <title>学生管理</title>
+</head>
+<div th:fragment="content">
+    <h1>学生管理系统</h1>
+    <a href="/admin/teacherList">教师列表</a>
+    <a href="/admin/toAdd">新增学生</a>
+    <a href="/admin/toImportStudent">批量导入学生</a>    
+    <table border="1">
+        <tr>
+           
+            <th>姓名</th>
+            <th>年龄</th>
+            <th>性别</th>
+            <th>学号</th>
+            <th>专业</th>
+            <th>操作</th>
+        </tr>
+        <tr th:each="stu : ${stuList}">
+            
+            <td th:text="${stu.studentId}"></td>
+            <td th:text="${stu.name}"></td>
+            <td th:text="${stu.age}"></td>
+            <td th:text="${stu.gender}"></td>
+            <td th:text="${stu.major}"></td>
+            <td>
+                <a th:href="@{'/admin/toEdit?id=' + ${stu.id}}">编辑</a>
+                <a th:href="@{/admin/updateStuStatus(id=${stu.id}, status=${stu.status == 1 ? 0 : 1})}">
+                    <span th:text="${stu.status == 1 ? '禁用账号' : '启用账号'}"></span>
+                </a>
+                <a th:href="@{'/admin/resetStuPwd?id=' + ${stu.id}}">重置密码</a>
+
+            </td>
+        </tr>
+    </table>
+</div>
+</html>

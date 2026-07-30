@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.itheima.swms_web.mapper.StudentCourseMapper">
+
+    <!-- 学生选课：插入中间表记录 -->
+    <insert id="insert">
+        INSERT INTO student_course (student_id, course_id)
+        VALUES (#{studentId}, #{courseId})
+    </insert>
+
+    <!-- 退选课程：根据学生id、课程id删除 -->
+    <delete id="deleteByStuAndCourse">
+        DELETE FROM student_course
+        WHERE student_id = #{studentId} AND course_id = #{courseId}
+    </delete>
+
+    <!-- 查询学生所有已选课程（带课程名、教师名） -->
+    <select id="selectSelectedCourseByStudentId" resultType="Course">
+        SELECT
+            c.id, c.course_no, c.course_name, c.teacher_id,
+            c.credit, c.max_num, c.selected_num,
+            t.name AS teacher_name
+        FROM student_course sc
+        LEFT JOIN course c ON sc.course_id = c.id
+        LEFT JOIN teacher t ON c.teacher_id = t.id
+        WHERE sc.student_id = #{studentId}
+    </select>
+
+    <!-- 判断学生是否已选某课程 -->
+    <select id="findByStuAndCourse" resultType="StudentCourse">
+        SELECT id, student_id, course_id
+        FROM student_course
+        WHERE student_id = #{studentId} AND course_id = #{courseId}
+    </select>
+
+    <select id="countDistinctStudents" resultType="int">
+        SELECT COUNT(DISTINCT student_id) FROM student_course
+    </select>
+
+</mapper>

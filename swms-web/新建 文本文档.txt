@@ -1,0 +1,63 @@
+swms-web
+├── src
+│   └── main
+│       ├── java/com/itheima/swms_web
+│       │   ├── SwmsWebApplication.java          // SpringBoot启动类
+│       │   ├── entity                          // 实体类
+│       │   │   ├── Person.java
+│       │   │   ├── Student.java
+│       │   │   ├── Teacher.java
+│       │   │   └── Admin.java
+│       │   ├── mapper                          // MyBatis Mapper接口
+│       │   │   ├── StudentMapper.java
+│       │   │   ├── TeacherMapper.java
+│       │   │   └── AdminMapper.java
+│       │   ├── service                         // 业务逻辑层
+│       │   │   ├── StudentService.java
+│       │   │   ├── TeacherService.java
+│       │   │   ├── AdminService.java
+│       │   │   └── impl                        // Service实现类
+│       │   │       ├── StudentServiceImpl.java
+│       │   │       ├── TeacherServiceImpl.java
+│       │   │       └── AdminServiceImpl.java
+│       │   ├── controller                      // 请求控制器（按角色拆分）
+│       │   │   ├── IndexController.java        // 系统首页分流控制器
+│       │   │   ├── StudentController.java      // 学生CRUD管理接口
+│       │   │   ├── StudentLoginController.java  // 学生登录/注册/登出
+│       │   │   ├── TeacherController.java      // 教师CRUD管理接口
+│       │   │   ├── TeacherLoginController.java  // 教师登录/注册/登出
+│       │   │   ├── AdminController.java        // 管理员账号管理接口
+│       │   │   └── AdminLoginController.java    // 管理员登录/注册/登出
+│       │   ├── interceptor                     // 新增：登录拦截器包
+│       │   │   └── LoginInterceptor.java        // 全局未登录拦截器
+│       │   ├── config                          // 新增：SpringMVC配置类包
+│       │   │   └── WebConfig.java              // 注册拦截器、MVC相关配置
+│       │   └── util                            // 通用工具类（密码加密、工具方法）
+│       │       └── PasswordUtil.java
+│       └── resources
+│           ├── application.yml                 // 全局配置：数据库、MyBatis、热部署、Thymeleaf缓存关闭
+│           ├── mapper                          // MyBatis XML映射文件
+│           │   ├── StudentMapper.xml
+│           │   ├── TeacherMapper.xml
+│           │   └── AdminMapper.xml
+│           └── templates                       // Thymeleaf网页模板（按角色分文件夹）
+│               ├── index.html                  // 系统首页：学生/教师/管理员分流入口
+│               ├── noPermission.html           // 无权限提示页面
+│               ├── student                     // 学生相关页面
+│               │   ├── list.html               // 学生数据列表
+│               │   ├── add.html                // 新增学生表单
+│               │   ├── edit.html               // 编辑学生表单
+│               │   ├── login.html              // 学生登录页
+│               │   ├── register.html           // 学生注册页
+│               │   └── myInfo.html             // 学生个人信息页
+│               ├── teacher                     // 教师相关页面
+│               │   ├── list.html
+│               │   ├── add.html
+│               │   ├── edit.html
+│               │   ├── login.html
+│               │   └── register.html
+│               └── admin                      // 管理员相关页面
+│                   ├── list.html
+│                   ├── login.html
+│                   └── register.html
+├── pom.xml                                     // Maven依赖管理：Web、MyBatis、MySQL、Thymeleaf、DevTools热部署、测试依赖

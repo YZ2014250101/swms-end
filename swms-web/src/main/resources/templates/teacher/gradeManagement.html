@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='成绩管理'">
+<head>
+    <meta charset="UTF-8">
+    <title>成绩管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            background-color: #f8f9fa;
+        }
+        .course-info { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 10px; }
+        .course-info .course-no { color: #888; font-size: 14px; font-weight: normal; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-group a {
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            color: white;
+            font-size: 14px;
+        }
+        .btn-input { background-color: #4a90d9; }
+        .btn-list { background-color: #27ae60; }
+        .btn-import { background-color: #f39c12; }
+        .btn-stats { background-color: #9b59b6; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>成绩管理</h2>
+    
+    <p>请选择您授课的课程进行成绩管理：</p>
+    
+    <div th:if="${#lists.isEmpty(courseList)}" class="empty-msg">
+        您目前没有授课课程
+    </div>
+    
+    <div th:each="course : ${courseList}" class="course-card">
+        <div class="course-info">
+            <span th:text="${course.courseName}"></span>
+            <span class="course-no" th:text="'(' + ${course.courseNo} + ')'"></span>
+            <span style="color: #888; font-size: 14px; margin-left: 20px;">
+                学分：<span th:text="${course.credit}"></span> | 
+                容量：<span th:text="${course.maxNum}"></span> | 
+                已选：<span th:text="${course.selectedNum}"></span>
+            </span>
+        </div>
+        <div class="btn-group">
+            <a th:href="@{'/teacher/gradeInput?courseId=' + ${course.id}}" class="btn-input">成绩录入</a>
+            <a th:href="@{'/teacher/studentListForGrade?courseId=' + ${course.id}}" class="btn-list">学生名单</a>
+            <a th:href="@{'/teacher/toImportGrade?courseId=' + ${course.id}}" class="btn-import">批量导入</a>
+            <a th:href="@{'/teacher/gradeStats?courseId=' + ${course.id}}" class="btn-stats">成绩统计</a>
+        </div>
+    </div>
+    
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+        <h3>其他操作</h3>
+        <div class="btn-group">
+            <a href="/teacher/gradeReviewList" style="background-color: #e74c3c; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none;">成绩审核</a>
+            <a href="/teacher/appealList" style="background-color: #16a085; color: white; padding: 8px 16px; border-radius: 4px; text-decoration: none;">申诉处理</a>
+        </div>
+    </div>
+    
+    <a href="/teacher/myInfo" style="margin-top: 20px; display: inline-block;">← 返回主页</a>
+</div>
+</html>

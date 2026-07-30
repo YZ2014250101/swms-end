@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.ClassInfoMapper">
+    <select id="selectAll" resultType="ClassInfo">
+        SELECT c.*, m.name AS major_name, d.name AS department_name, t.name AS counselor_name
+        FROM class_info c
+        LEFT JOIN major m ON c.major_id = m.id
+        LEFT JOIN department d ON c.department_id = d.id
+        LEFT JOIN teacher t ON c.counselor_id = t.id
+        ORDER BY c.id DESC
+    </select>
+    <select id="selectByMajorId" resultType="ClassInfo">
+        SELECT c.*, m.name AS major_name, d.name AS department_name, t.name AS counselor_name
+        FROM class_info c
+        LEFT JOIN major m ON c.major_id = m.id
+        LEFT JOIN department d ON c.department_id = d.id
+        LEFT JOIN teacher t ON c.counselor_id = t.id
+        WHERE c.major_id = #{majorId}
+        ORDER BY c.id DESC
+    </select>
+    <select id="selectById" resultType="ClassInfo">
+        SELECT c.*, m.name AS major_name, d.name AS department_name, t.name AS counselor_name
+        FROM class_info c
+        LEFT JOIN major m ON c.major_id = m.id
+        LEFT JOIN department d ON c.department_id = d.id
+        LEFT JOIN teacher t ON c.counselor_id = t.id
+        WHERE c.id = #{id}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO class_info (name, code, major_id, department_id, counselor_id, student_count, remark, status, create_time, update_time)
+        VALUES (#{name}, #{code}, #{majorId}, #{departmentId}, #{counselorId}, #{studentCount}, #{remark}, #{status}, NOW(), NOW())
+    </insert>
+    <update id="update">
+        UPDATE class_info SET name=#{name}, code=#{code}, major_id=#{majorId}, department_id=#{departmentId},
+            counselor_id=#{counselorId}, student_count=#{studentCount}, remark=#{remark}, status=#{status}, update_time=NOW() WHERE id=#{id}
+    </update>
+    <delete id="deleteById">
+        DELETE FROM class_info WHERE id=#{id}
+    </delete>
+</mapper>

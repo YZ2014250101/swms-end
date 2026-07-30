@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='编辑考试安排'">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑考试安排</title>
+    <style>
+        .form-container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        .btn-group {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .btn-group button {
+            padding: 8px 24px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background-color: #4a90d9;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+        .time-range {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .time-range input {
+            flex: 1;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="form-container">
+        <h2 style="text-align: center; color: #4a90d9;">编辑考试安排</h2>
+        
+        <form th:action="@{/admin/updateExamSchedule}" method="post">
+            <!-- 隐藏的ID字段 -->
+            <input type="hidden" name="id" th:value="${examSchedule.id}" />
+            
+            <div class="form-group">
+                <label>选择课程</label>
+                <select name="courseId" required>
+                    <option value="">-- 请选择课程 --</option>
+                    <option th:each="course : ${courseList}" 
+                            th:value="${course.id}" 
+                            th:text="${course.courseName} + ' (' + ${course.courseNo} + ')'"
+                            th:selected="${course.id == examSchedule.courseId}"></option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>考试日期</label>
+                <input type="date" name="examDate" th:value="${examSchedule.examDate}" required />
+            </div>
+            
+            <div class="form-group">
+                <label>考试时间段</label>
+                <div class="time-range">
+                    <input type="time" id="startTime" required onchange="updateTime()" />
+                    <span>至</span>
+                    <input type="time" id="endTime" required onchange="updateTime()" />
+                </div>
+                <input type="hidden" name="examTime" id="examTime" />
+                <p style="color: #666; font-size: 12px; margin-top: 5px;">
+                    当前值：<span th:text="${examSchedule.examTime}"></span>
+                </p>
+            </div>
+            
+            <div class="form-group">
+                <label>考场地点</label>
+                <input type="text" name="classroom" th:value="${examSchedule.classroom}" placeholder="请输入考场地点，如：教学楼A301" required />
+            </div>
+            
+            <div class="form-group">
+                <label>选择监考教师</label>
+                <select name="invigilatorId" required>
+                    <option value="">-- 请选择监考教师 --</option>
+                    <option th:each="teacher : ${teacherList}" 
+                            th:value="${teacher.id}" 
+                            th:text="${teacher.name}"
+                            th:selected="${teacher.id == examSchedule.invigilatorId}"></option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>备注</label>
+                <textarea name="remark" placeholder="请输入备注信息（可选）" th:text="${examSchedule.remark}"></textarea>
+            </div>
+            
+            <div class="btn-group">
+                <button type="submit" class="btn-primary">保存修改</button>
+                <button type="button" class="btn-secondary" onclick="history.back()">取消</button>
+            </div>
+        </form>
+    </div>
+    
+    <script th:inline="javascript">
+        // 解析考试时间段字符串，设置开始和结束时间
+        (function() {
+            var examTime = /*[[${examSchedule.examTime}]]*/ null;
+            if (examTime) {
+                var parts = examTime.split('-');
+                if (parts.length === 2) {
+                    document.getElementById('startTime').value = parts[0];
+                    document.getElementById('endTime').value = parts[1];
+                    document.getElementById('examTime').value = examTime;
+                }
+            }
+        })();
+        
+        // 更新考试时间字段
+        function updateTime() {
+            var start = document.getElementById('startTime').value;
+            var end = document.getElementById('endTime').value;
+            if (start && end) {
+                document.getElementById('examTime').value = start + '-' + end;
+            }
+        }
+    </script>
+</div>
+</html>

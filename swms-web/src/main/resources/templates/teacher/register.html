@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>教师注册</title>
+</head>
+<body>
+    <h2>教师注册</h2>
+    <p style="color:red" th:text="${msg}" th:if="${msg}"></p>
+    <form action="/teacher/doRegister" method="post">
+        教师编号：<input name="teacherId"><br>
+        姓名：<input name="name"><br>
+        年龄：<input type="number" name="age"><br>
+        性别：
+        <input type="radio" name="gender" value="男" checked>男
+        <input type="radio" name="gender" value="女">女
+        <br>
+        部门：<input name="department"><br>
+        登录账号：<input name="username"><br>
+        登录密码：<input type="password" name="password"><br>
+        <button type="submit">完成注册</button>
+    </form>
+    <p>已有账号？<a href="/teacher/login">去登录</a></p>
+    <a href="/">返回首页</a>
+</body>
+</html>

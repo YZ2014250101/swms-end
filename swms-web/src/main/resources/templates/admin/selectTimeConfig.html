@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='设置选课时间段'">
+<head>
+    <meta charset="UTF-8">
+    <title>设置选课时间段</title>
+</head>
+<div th:fragment="content">
+    <h2>设置选课时间段</h2>
+    
+    <div class="time-note">
+        <strong>说明：</strong>
+        <ul>
+            <li>只有在总开关开启且当前时间在选课时间段内时，学生才能选课</li>
+            <li>如果留空表示不限制时间段（由总开关控制）</li>
+            <li>时间格式：yyyy-MM-dd HH:mm:ss，例如：2026-09-01 09:00:00</li>
+        </ul>
+    </div>
+    
+    <form action="/admin/setSelectTime" method="post">
+        <table>
+            <tr>
+                <td>选课开始时间：</td>
+                <td>
+                    <input type="text" name="startTime" th:value="${startTime}" 
+                           placeholder="如：2026-09-01 09:00:00" size="30">
+                    <br>
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td>选课结束时间：</td>
+                <td>
+                    <input type="text" name="endTime" th:value="${endTime}" 
+                           placeholder="如：2026-09-30 18:00:00" size="30">
+                    <br>
+                    <span class="time-hint">格式：yyyy-MM-dd HH:mm:ss</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <br>
+                    <button type="submit">保存</button>
+                    <a href="/admin/courseList">取消</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+    
+    <br>
+    <h3>快捷操作</h3>
+    <p>
+        <a href="/admin/clearSelectTime">[清空时间段（不限制）]</a>
+    </p>
+</div>
+</html>

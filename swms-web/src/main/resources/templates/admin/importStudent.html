@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='批量导入学生'">
+
+<div th:fragment="content">    
+    <h2>批量导入学生账号</h2>
+    <p>Excel模板格式：学号、姓名、性别（第一行为表头）</p>
+    <p>⚠️仅支持.xlsx文件，初始密码统一123456</p>
+
+    <p th:text="${msg}" style="color:red;"></p>
+
+    <form action="/admin/importStudent" method="post" enctype="multipart/form-data">
+        <input type="file" name="file" accept=".xlsx" required>
+        <button type="submit">开始导入</button>
+    </form>
+    <br>
+    <a href="/admin/studentList">← 返回学生账号列表</a>
+</div>

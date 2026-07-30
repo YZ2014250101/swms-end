@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.HomeworkMapper">
+
+    <!-- 根据课程ID查询作业列表 -->
+    <select id="findByCourseId" resultType="Homework">
+        SELECT h.id, h.course_id, c.course_name, h.teacher_id, t.name AS teacher_name,
+               h.title, h.description, h.attachment_name, h.attachment_path,
+               h.deadline, h.total_score, h.create_time, h.update_time
+        FROM homework h
+        LEFT JOIN course c ON h.course_id = c.id
+        LEFT JOIN teacher t ON h.teacher_id = t.id
+        WHERE h.course_id = #{courseId}
+        ORDER BY h.create_time DESC
+    </select>
+
+    <!-- 根据ID查询作业 -->
+    <select id="findById" resultType="Homework">
+        SELECT h.id, h.course_id, c.course_name, h.teacher_id, t.name AS teacher_name,
+               h.title, h.description, h.attachment_name, h.attachment_path,
+               h.deadline, h.total_score, h.create_time, h.update_time
+        FROM homework h
+        LEFT JOIN course c ON h.course_id = c.id
+        LEFT JOIN teacher t ON h.teacher_id = t.id
+        WHERE h.id = #{id}
+    </select>
+
+    <!-- 新增作业 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO homework (course_id, teacher_id, title, description, attachment_name, attachment_path, deadline, total_score, create_time, update_time)
+        VALUES (#{courseId}, #{teacherId}, #{title}, #{description}, #{attachmentName}, #{attachmentPath}, #{deadline}, #{totalScore}, NOW(), NOW())
+    </insert>
+
+    <!-- 修改作业 -->
+    <update id="update">
+        UPDATE homework
+        SET title = #{title},
+            description = #{description},
+            <if test="attachmentName != null">
+                attachment_name = #{attachmentName},
+                attachment_path = #{attachmentPath},
+            </if>
+            deadline = #{deadline},
+            total_score = #{totalScore},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除作业 -->
+    <delete id="deleteById">
+        DELETE FROM homework WHERE id = #{id}
+    </delete>
+
+    <!-- 根据作业ID查询所有提交 -->
+    <select id="findSubmissionsByHomeworkId" resultType="HomeworkSubmission">
+        SELECT s.id, s.homework_id, s.student_id, st.name AS student_name, st.studentId AS student_no,
+               s.content, s.file_name, s.file_path, s.submit_time,
+               s.score, s.comment, s.status, s.grade_time
+        FROM homework_submission s
+        LEFT JOIN student st ON s.student_id = st.id
+        WHERE s.homework_id = #{homeworkId}
+        ORDER BY s.submit_time DESC
+    </select>
+
+    <!-- 根据ID查询提交 -->
+    <select id="findSubmissionById" resultType="HomeworkSubmission">
+        SELECT s.id, s.homework_id, s.student_id, st.name AS student_name, st.studentId AS student_no,
+               s.content, s.file_name, s.file_path, s.submit_time,
+               s.score, s.comment, s.status, s.grade_time
+        FROM homework_submission s
+        LEFT JOIN student st ON s.student_id = st.id
+        WHERE s.id = #{id}
+    </select>
+
+    <!-- 根据作业ID和学生ID查询提交 -->
+    <select id="findSubmission" resultType="HomeworkSubmission">
+        SELECT s.id, s.homework_id, s.student_id, st.name AS student_name, st.studentId AS student_no,
+               s.content, s.file_name, s.file_path, s.submit_time,
+               s.score, s.comment, s.status, s.grade_time
+        FROM homework_submission s
+        LEFT JOIN student st ON s.student_id = st.id
+        WHERE s.homework_id = #{homeworkId} AND s.student_id = #{studentId}
+    </select>
+
+    <!-- 新增提交 -->
+    <insert id="insertSubmission" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO homework_submission (homework_id, student_id, content, file_name, file_path, submit_time, status)
+        VALUES (#{homeworkId}, #{studentId}, #{content}, #{fileName}, #{filePath}, NOW(), 0)
+    </insert>
+
+    <!-- 更新提交（用于补交或批改） -->
+    <update id="updateSubmission">
+        UPDATE homework_submission
+        SET 
+            <if test="content != null">
+                content = #{content},
+            </if>
+            <if test="fileName != null">
+                file_name = #{fileName},
+                file_path = #{filePath},
+            </if>
+            <if test="submitTime != null">
+                submit_time = #{submitTime},
+            </if>
+            <if test="score != null">
+                score = #{score},
+                comment = #{comment},
+                status = 1,
+                grade_time = NOW(),
+            </if>
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除提交 -->
+    <delete id="deleteSubmission">
+        DELETE FROM homework_submission WHERE id = #{id}
+    </delete>
+
+    <!-- 查询未提交学生 -->
+    <select id="findUnsubmittedStudents" resultType="java.util.HashMap">
+        SELECT st.id AS student_id, st.name AS student_name, st.studentId AS student_no
+        FROM student st
+        JOIN student_course sc ON st.id = sc.student_id
+        WHERE sc.course_id = (SELECT course_id FROM homework WHERE id = #{homeworkId})
+          AND st.id NOT IN (
+              SELECT student_id FROM homework_submission WHERE homework_id = #{homeworkId}
+          )
+        ORDER BY st.studentId
+    </select>
+
+</mapper>

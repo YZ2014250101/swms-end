@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='成绩统计分析'">
+<head>
+    <meta charset="UTF-8">
+    <title>成绩统计分析</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-header {
+            background-color: #9b59b6;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .course-header h2 { margin: 0; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            border-left: 4px solid #9b59b6;
+        }
+        .stat-card .label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .stat-card.max { border-left-color: #27ae60; }
+        .stat-card.min { border-left-color: #e74c3c; }
+        .stat-card.avg { border-left-color: #3498db; }
+        .stat-card.count { border-left-color: #9b59b6; }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #9b59b6;
+        }
+        .distribution-chart {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .dist-item {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+        .dist-label {
+            width: 120px;
+            text-align: right;
+            margin-right: 15px;
+            font-size: 14px;
+            color: #555;
+        }
+        .dist-bar-container {
+            flex: 1;
+            background-color: #f2f2f2;
+            border-radius: 4px;
+            height: 30px;
+            overflow: hidden;
+        }
+        .dist-bar {
+            height: 100%;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 30px;
+        }
+        .dist-bar.excellent { background-color: #27ae60; }
+        .dist-bar.good { background-color: #2ecc71; }
+        .dist-bar.medium { background-color: #f39c12; }
+        .dist-bar.pass { background-color: #e67e22; }
+        .dist-bar.fail { background-color: #e74c3c; }
+        
+        .empty-msg {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .btn-back {
+            display: inline-block;
+            background-color: #95a5a6;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        .formula-info {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="course-header">
+        <h2 th:text="${course.courseName}"></h2>
+        <span th:text="'课程编号：' + ${course.courseNo}"></span>
+    </div>
+    
+    <div class="formula-info">
+        📐 综合成绩 = 平时成绩 × 30% + 期末成绩 × 70%（仅统计已发布的成绩）
+    </div>
+    
+    <!-- 统计概览 -->
+    <div class="stats-grid">
+        <div class="stat-card count">
+            <div class="label">参考人数</div>
+            <div class="value" th:text="${stats.totalCount}">0</div>
+        </div>
+        <div class="stat-card max">
+            <div class="label">最高分</div>
+            <div class="value" th:text="${stats.maxScore}">0</div>
+        </div>
+        <div class="stat-card min">
+            <div class="label">最低分</div>
+            <div class="value" th:text="${stats.minScore}">0</div>
+        </div>
+        <div class="stat-card avg">
+            <div class="label">平均分</div>
+            <div class="value" th:text="${stats.avgScore}">0</div>
+        </div>
+    </div>
+    
+    <!-- 分数段分布 -->
+    <div class="section-title">📊 分数段分布</div>
+    <div class="distribution-chart">
+        <div th:if="${stats.totalCount == 0}" class="empty-msg">
+            暂无已发布的成绩数据
+        </div>
+        <div th:each="entry : ${stats.scoreDistribution}">
+            <div class="dist-item">
+                <div class="dist-label" th:text="${entry.key}"></div>
+                <div class="dist-bar-container">
+                    <div class="dist-bar" 
+                        th:classappend="${entry.key.startsWith('优秀') ? 'excellent' : entry.key.startsWith('良好') ? 'good' : entry.key.startsWith('中等') ? 'medium' : entry.key.startsWith('及格') ? 'pass' : 'fail'}"
+                        th:style="${stats.totalCount > 0 ? 'width:' + (entry.value * 100.0 / stats.totalCount) + '%' : 'width:0%'}">
+                        <span th:text="${entry.value}"></span>人
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <a th:href="@{'/teacher/gradeInput?courseId=' + ${course.id}}" class="btn-back">← 返回成绩录入</a>
+    <a href="/teacher/gradeManagement" class="btn-back">← 返回课程列表</a>
+</div>
+</html>

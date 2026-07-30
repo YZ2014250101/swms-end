@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='成绩批量导入'">
+<head>
+    <meta charset="UTF-8">
+    <title>成绩批量导入</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-header {
+            background-color: #f39c12;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .course-header h2 { margin: 0; }
+        .import-box {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 30px;
+            border: 2px dashed #f39c12;
+            border-radius: 8px;
+            background-color: #fdf6e3;
+        }
+        .import-box h3 { margin-top: 0; }
+        .template-download {
+            background-color: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .template-download a {
+            color: #27ae60;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .upload-area {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .upload-area input[type="file"] {
+            display: block;
+            margin: 10px 0;
+        }
+        .btn-submit {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-submit:hover { background-color: #e67e22; }
+        .btn-back {
+            display: inline-block;
+            background-color: #95a5a6;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            margin-top: 15px;
+        }
+        .format-info {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+        .format-info h4 { margin-top: 0; }
+        .format-info code {
+            background-color: #f8f9fa;
+            padding: 2px 5px;
+            border-radius: 3px;
+        }
+        .msg {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .msg-error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="course-header">
+        <h2 th:text="${course.courseName}"></h2>
+        <span th:text="'课程编号：' + ${course.courseNo}"></span>
+    </div>
+    
+    <div class="import-box">
+        <h3>📊 成绩批量导入</h3>
+        
+        <div class="template-download">
+            <p>📥 <strong>第一步：</strong>下载成绩导入模板</p>
+            <a href="/teacher/downloadGradeTemplate">下载CSV模板文件</a>
+        </div>
+        
+        <div class="upload-area">
+            <p>📤 <strong>第二步：</strong>填写成绩后上传</p>
+            <form th:action="@{/teacher/importGrade}" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="courseId" th:value="${course.id}" />
+                <input type="file" name="file" accept=".csv" required />
+                <br />
+                <button type="submit" class="btn-submit">导入成绩</button>
+            </form>
+        </div>
+        
+        <div class="format-info">
+            <h4>📋 文件格式要求</h4>
+            <ul>
+                <li>文件格式：CSV（UTF-8编码）</li>
+                <li>列顺序：<code>学号, 平时成绩, 期末成绩</code></li>
+                <li>平时成绩和期末成绩均为 0-100 的数字</li>
+                <li>综合成绩将由系统自动计算（平时×30% + 期末×70%）</li>
+                <li>学号需与系统中学生学号一致</li>
+            </ul>
+        </div>
+        
+        <a th:href="@{'/teacher/gradeInput?courseId=' + ${course.id}}" class="btn-back">← 返回成绩录入</a>
+    </div>
+</div>
+</html>

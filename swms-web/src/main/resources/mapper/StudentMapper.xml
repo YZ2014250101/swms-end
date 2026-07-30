@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.StudentMapper">
+    <!-- 查询所有学生：补上id、studentId字段 -->
+    <select id="selectAllStudent" resultType="Student">
+        select id,studentId,username,password,name,age,gender,major,status
+        from student
+    </select>
+
+    <!-- 根据ID查询单个学生 -->
+    <select id="selectStudentById" resultType="Student">
+        select id,studentId,username,password,name,age,gender,major,status
+        from student
+        where id = #{id}
+    </select>
+
+    <!-- 新增学生：id是自增主键，不需要插入 -->
+    <insert id="insertStudent">
+        insert into student(studentId,username,password,name,age,gender,major,status)
+        values(#{studentId},#{username},#{password},#{name},#{age},#{gender},#{major},#{status})
+    </insert>
+
+    <!-- 修改学生 -->
+    <update id="updateStudent">
+        update student set
+            studentId=#{studentId},
+            username=#{username},
+            password=#{password},
+            name=#{name},
+            age=#{age},
+            gender=#{gender},
+            major=#{major}
+        where id=#{id}
+    </update>
+
+    <!-- 删除学生 -->
+    <delete id="deleteStudentById">
+        delete from student where id=#{id}
+    </delete>
+
+    <!-- 更新学生账号启用状态 -->
+    <update id="updateStuStatus">
+        UPDATE `student`
+        SET `status` = #{status}
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 重置学生密码 -->
+    <update id="resetStuPwd">
+        UPDATE `student`
+        SET `password` = #{initPassword}
+        WHERE `id` = #{id}
+    </update>
+
+    <!-- 批量导入 -->
+    <insert id="insertBatch">
+        INSERT INTO student(studentId,name,gender,password,status,username)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.studentId},#{item.name},#{item.gender},#{item.password},#{item.status},#{item.username})
+        </foreach>
+    </insert>
+
+    <!-- 根据用户名查询学生（登录校验用） -->
+    <select id="selectByUsername" resultType="Student">
+        select id,studentId,username,password,name,age,gender,major,status
+        from student
+        where username = #{username}
+    </select>
+
+    <!-- 根据学号查询学生（注册查重用） -->
+    <select id="selectByStudentId" resultType="Student">
+        select id,studentId,username,password,name,age,gender,major,status
+        from student
+        where studentId = #{studentId}
+    </select>
+
+    <!-- 修改密码 -->
+    <update id="updatePassword">
+        update student
+        set password = #{newPassword}
+        where id = #{id}
+    </update>
+</mapper>

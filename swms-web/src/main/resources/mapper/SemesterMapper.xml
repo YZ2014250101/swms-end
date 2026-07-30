@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.itheima.swms_web.mapper.SemesterMapper">
+
+    <!-- 查询所有学期列表 -->
+    <select id="findAll" resultType="Semester">
+        SELECT id, academic_year, semester_name, start_date, end_date,
+               select_start_time, select_end_time, exam_start_time, exam_end_time,
+               grade_start_time, grade_end_time, status, is_current
+        FROM semester
+        ORDER BY is_current DESC, id DESC
+    </select>
+
+    <!-- 根据ID查询学期 -->
+    <select id="findById" resultType="Semester">
+        SELECT id, academic_year, semester_name, start_date, end_date,
+               select_start_time, select_end_time, exam_start_time, exam_end_time,
+               grade_start_time, grade_end_time, status, is_current
+        FROM semester
+        WHERE id = #{id}
+    </select>
+
+    <!-- 查询当前学期 -->
+    <select id="findCurrent" resultType="Semester">
+        SELECT id, academic_year, semester_name, start_date, end_date,
+               select_start_time, select_end_time, exam_start_time, exam_end_time,
+               grade_start_time, grade_end_time, status, is_current
+        FROM semester
+        WHERE is_current = 1
+        LIMIT 1
+    </select>
+
+    <!-- 新增学期 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO semester (academic_year, semester_name, start_date, end_date,
+                             select_start_time, select_end_time, exam_start_time, exam_end_time,
+                             grade_start_time, grade_end_time, status, is_current)
+        VALUES (#{academicYear}, #{semesterName}, #{startDate}, #{endDate},
+                #{selectStartTime}, #{selectEndTime}, #{examStartTime}, #{examEndTime},
+                #{gradeStartTime}, #{gradeEndTime}, #{status}, #{isCurrent})
+    </insert>
+
+    <!-- 更新学期信息 -->
+    <update id="update">
+        UPDATE semester
+        SET academic_year = #{academicYear},
+            semester_name = #{semesterName},
+            start_date = #{startDate},
+            end_date = #{endDate},
+            select_start_time = #{selectStartTime},
+            select_end_time = #{selectEndTime},
+            exam_start_time = #{examStartTime},
+            exam_end_time = #{examEndTime},
+            grade_start_time = #{gradeStartTime},
+            grade_end_time = #{gradeEndTime},
+            status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除学期 -->
+    <delete id="deleteById">
+        DELETE FROM semester WHERE id = #{id}
+    </delete>
+
+    <!-- 将所有学期的is_current设为0 -->
+    <update id="resetCurrent">
+        UPDATE semester SET is_current = 0
+    </update>
+
+    <!-- 设置指定学期为当前学期 -->
+    <update id="setCurrent">
+        UPDATE semester SET is_current = 1 WHERE id = #{id}
+    </update>
+
+    <!-- 更新学期状态 -->
+    <update id="updateStatus">
+        UPDATE semester SET status = #{status} WHERE id = #{id}
+    </update>
+
+</mapper>

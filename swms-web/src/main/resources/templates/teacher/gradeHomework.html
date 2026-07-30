@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='批改作业'">
+<head><meta charset="UTF-8"><title>批改作业</title></head>
+<div th:fragment="content">
+    <h2>✏️ 批改作业</h2>
+
+    <div style="background:#ecf0f1;padding:15px;border-radius:8px;margin:15px 0;">
+        <p><strong>作业标题：</strong><span th:text="${homework?.title}"></span></p>
+        <p><strong>总分：</strong><span th:text="${homework?.totalScore}"></span></p>
+        <p><strong>学生：</strong><span th:text="${submission?.studentName}"></span> (<span th:text="${submission?.studentNo}"></span>)</p>
+        <p><strong>提交时间：</strong><span th:text="${submission?.submitTime != null} ? ${#temporals.format(submission.submitTime, 'yyyy-MM-dd HH:mm')} : '-'"></span></p>
+    </div>
+
+    <div th:if="${submission?.content != null}" style="margin:15px 0;">
+        <h3>学生提交内容：</h3>
+        <div style="background:#f8f9fa;padding:15px;border-radius:6px;border:1px solid #dee2e6;white-space:pre-wrap;" th:text="${submission.content}"></div>
+    </div>
+
+    <div th:if="${submission?.fileName != null}" style="margin:15px 0;">
+        <p><strong>提交文件：</strong>
+            <a th:href="@{/teacher/downloadSubmission(submissionId=${submission.id})}" style="color:#3498db;" th:text="${submission.fileName}"></a>
+        </p>
+    </div>
+
+    <form th:action="@{/teacher/saveHomeworkGrade}" method="post" style="margin-top:20px;">
+        <input type="hidden" name="submissionId" th:value="${submission.id}">
+        <table style="width:100%;max-width:700px;">
+            <tr>
+                <td style="width:100px;text-align:right;padding:8px;">得分 *</td>
+                <td>
+                    <input type="number" name="score" th:value="${submission?.score}" th:max="${homework?.totalScore}" required style="padding:8px;border:1px solid #ccc;border-radius:4px;width:100px;">
+                    / <span th:text="${homework?.totalScore}"></span>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align:right;padding:8px;vertical-align:top;">评语</td>
+                <td><textarea name="comment" rows="5" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;" th:text="${submission?.comment}" placeholder="请输入评语..."></textarea></td>
+            </tr>
+            <tr>
+                <td></td>
+                <td style="padding:8px;">
+                    <button type="submit" style="background:#8e44ad;color:white;padding:8px 25px;border:none;border-radius:4px;cursor:pointer;">保存批改</button>
+                    <a href="javascript:history.back()" style="margin-left:10px;color:#7f8c8d;text-decoration:none;">取消</a>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+</html>

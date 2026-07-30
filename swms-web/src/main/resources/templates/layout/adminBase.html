@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head">
+    <meta charset="UTF-8">
+    <title th:text="${pageTitle}">教务系统管理员页面</title>
+</head>
+
+<body th:fragment="body">
+    <div style="background-color: #f0f0f0; padding: 10px; margin-bottom: 20px;">
+        <a href="/admin/myInfo">主页</a> |
+        <a href="/admin/studentList">学生管理</a> |
+        <a href="/admin/teacherList">教师管理</a> |
+        <a href="/admin/courseList">课程管理</a> |
+        <a href="/admin/semesterList">学期管理</a> |
+        <a href="/admin/examScheduleList">考试安排管理</a> |
+        <a href="/admin/departmentList">院系管理</a> |
+        <a href="/admin/majorList">专业管理</a> |
+        <a href="/admin/classList">班级管理</a> |
+        <a href="/admin/statistics">数据统计</a> |
+        <a href="/admin/systemLogList">系统日志</a> |
+        <a href="/admin/systemSettings">系统设置</a> |
+        <a href="/admin/announcementList">公告管理</a> |
+        <a href="/admin/announcementReviewList">公告审核</a> |
+        <a href="/admin/logout">退出登录</a>
+    </div>
+
+    <!-- 页面主体内容占位，子页面填充 -->
+    <div th:replace="~{::content}"></div>
+<script>
+    window.addEventListener('pageshow', async function(e) {
+        const res = await fetch("/admin/checkLogin", { credentials: "same-origin" });
+        const data = await res.json();
+        if (!data.login||data.role !== 'admin') {
+            document.body.innerHTML = "";
+        }
+    });
+</script>
+</body>
+</html>

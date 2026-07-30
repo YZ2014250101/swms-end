@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='课堂考勤'">
+<head>
+    <meta charset="UTF-8">
+    <title>课堂考勤</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .course-header { background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .stats-row { display: flex; gap: 15px; margin: 15px 0; }
+        .stat-box { flex: 1; padding: 15px; border-radius: 8px; text-align: center; color: #fff; }
+        .stat-normal { background-color: #27ae60; }
+        .stat-late { background-color: #f39c12; }
+        .stat-absent { background-color: #e74c3c; }
+        .stat-rate { background-color: #3498db; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; font-size: 14px; }
+        th { background-color: #34495e; color: #fff; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        .status-select { padding: 4px; border-radius: 4px; border: 1px solid #ddd; }
+        .btn { padding: 6px 12px; text-decoration: none; border-radius: 4px; color: #fff; font-size: 13px; display: inline-block; border: none; cursor: pointer; }
+        .btn-primary { background-color: #3498db; }
+        .btn-success { background-color: #27ae60; }
+        .btn-warn { background-color: #f39c12; }
+        .btn-danger { background-color: #e74c3c; }
+        .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 15px; flex-wrap: wrap; padding: 12px; background-color: #f8f9fa; border-radius: 8px; }
+        .toolbar label { font-size: 14px; font-weight: bold; }
+        .toolbar input, .toolbar select { padding: 6px; border-radius: 4px; border: 1px solid #ddd; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .status-badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; color: white; }
+        .badge-1 { background-color: #27ae60; }
+        .badge-2 { background-color: #f39c12; }
+        .badge-3 { background-color: #e67e22; }
+        .badge-4 { background-color: #e74c3c; }
+        .badge-5 { background-color: #3498db; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>✍️ 课堂考勤</h2>
+
+    <!-- 课程信息 -->
+    <div class="course-header" th:if="${course}">
+        <h3 style="margin:0;" th:text="'课程：' + ${course.courseName} + ' (' + ${course.courseNo} + ')'"></h3>
+        <p style="margin:5px 0 0;color:#666;">学分：<span th:text="${course.credit}"></span> | 
+           学时：<span th:text="${hours}"></span></p>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats-row" th:if="${stats}">
+        <div class="stat-box stat-rate">
+            <div style="font-size:24px;" th:text="${stats.attendanceRate} + '%'">0%</div>
+            <div>出勤率</div>
+        </div>
+        <div class="stat-box stat-normal">
+            <div style="font-size:24px;" th:text="${stats.normalCount}">0</div>
+            <div>出勤</div>
+        </div>
+        <div class="stat-box stat-late">
+            <div style="font-size:24px;" th:text="${stats.lateCount}">0</div>
+            <div>迟到</div>
+        </div>
+        <div class="stat-box stat-absent">
+            <div style="font-size:24px;" th:text="${stats.absentCount}">0</div>
+            <div>缺勤</div>
+        </div>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+        <label>考勤日期：</label>
+        <input type="date" id="attendanceDate" th:value="${todayDate}">
+        <button class="btn btn-success" onclick="batchSave()">💾 批量保存考勤</button>
+        <button class="btn btn-primary" onclick="location.reload()">🔄 刷新</button>
+        <a th:href="@{/teacher/attendanceManagement}" class="btn btn-warn">← 返回</a>
+    </div>
+
+    <!-- 学生考勤表 -->
+    <table th:if="${!#lists.isEmpty(studentList)}">
+        <thead>
+            <tr>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>考勤状态</th>
+                <th>快捷操作</th>
+                <th>备注</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="student : ${studentList}">
+                <td th:text="${student.studentId}"></td>
+                <td th:text="${student.name}"></td>
+                <td>
+                    <select class="status-select" th:id="'status-' + ${student.id}">
+                        <option value="1">✅ 出勤</option>
+                        <option value="2">⏰ 迟到</option>
+                        <option value="3">↩️ 早退</option>
+                        <option value="4">❌ 缺勤</option>
+                        <option value="5">📝 请假</option>
+                    </select>
+                </td>
+                <td>
+                    <button class="btn btn-success" 
+                            th:onclick="'setStatus(' + ${student.id} + ', 1)'" 
+                            style="padding:4px 8px;font-size:12px;">出勤</button>
+                    <button class="btn btn-warn" 
+                            th:onclick="'setStatus(' + ${student.id} + ', 2)'" 
+                            style="padding:4px 8px;font-size:12px;">迟到</button>
+                    <button class="btn btn-primary" 
+                            th:onclick="'setStatus(' + ${student.id} + ', 4)'" 
+                            style="padding:4px 8px;font-size:12px;">缺勤</button>
+                </td>
+                <td>
+                    <input type="text" th:id="'remark-' + ${student.id}" 
+                           th:data-student-id="${student.id}"
+                           placeholder="可选备注" style="width:120px;padding:4px;">
+                </td>
+                <td>
+                    <button class="btn btn-success" 
+                            th:onclick="'saveSingle(' + ${student.id} + ')'" 
+                            style="padding:4px 8px;font-size:12px;">保存</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <div th:else class="empty-msg">暂无选课学生</div>
+
+    <!-- 今日考勤记录 -->
+    <h3 style="margin-top:30px;">📅 今日考勤记录</h3>
+    <table th:if="${!#lists.isEmpty(todayList)}">
+        <thead>
+            <tr>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>状态</th>
+                <th>备注</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="att : ${todayList}">
+                <td th:text="${att.studentNo}"></td>
+                <td th:text="${att.studentName}"></td>
+                <td>
+                    <span th:if="${att.status == 1}" class="status-badge badge-1">出勤</span>
+                    <span th:if="${att.status == 2}" class="status-badge badge-2">迟到</span>
+                    <span th:if="${att.status == 3}" class="status-badge badge-3">早退</span>
+                    <span th:if="${att.status == 4}" class="status-badge badge-4">缺勤</span>
+                    <span th:if="${att.status == 5}" class="status-badge badge-5">请假</span>
+                </td>
+                <td th:text="${att.remark}"></td>
+                <td>
+                    <a th:href="@{/teacher/editAttendance(id=${att.id})}" class="btn btn-primary" style="padding:4px 8px;font-size:12px;">修改</a>
+                    <a th:href="@{/teacher/deleteAttendance(id=${att.id})}" class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="return confirm('确定删除？')">删除</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <div th:else class="empty-msg">今日暂无考勤记录</div>
+
+    <!-- 批量保存表单 -->
+    <form id="batchForm" method="post" th:action="@{/teacher/batchSaveAttendance}" style="display:none;">
+        <input type="hidden" name="studentIds" id="studentIdsInput">
+        <input type="hidden" name="courseId" th:value="${course.id}">
+        <input type="hidden" name="attendanceDate" id="attendanceDateInput">
+        <input type="hidden" name="statuses" id="statusesInput">
+    </form>
+
+    <!-- 单条保存表单 -->
+    <form id="singleForm" method="post" th:action="@{/teacher/saveAttendance}" style="display:none;">
+        <input type="hidden" name="studentId" id="sStudentId">
+        <input type="hidden" name="courseId" th:value="${course.id}">
+        <input type="hidden" name="attendanceDate" id="sAttDate">
+        <input type="hidden" name="timeSection" value="第1-2节">
+        <input type="hidden" name="status" id="sStatus">
+        <input type="hidden" name="remark" id="sRemark">
+    </form>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        function setStatus(studentId, status) {
+            document.getElementById('status-' + studentId).value = status;
+        }
+        function batchSave() {
+            var studentList = /*[[${studentList}]]*/ [];
+            var ids = [];
+            var statuses = [];
+            for (var i = 0; i < studentList.length; i++) {
+                ids.push(studentList[i].id);
+                statuses.push(document.getElementById('status-' + studentList[i].id).value);
+            }
+            document.getElementById('studentIdsInput').value = ids.join(',');
+            document.getElementById('statusesInput').value = statuses.join(',');
+            document.getElementById('attendanceDateInput').value = document.getElementById('attendanceDate').value;
+            document.getElementById('batchForm').submit();
+        }
+        function saveSingle(studentId) {
+            document.getElementById('sStudentId').value = studentId;
+            document.getElementById('sAttDate').value = document.getElementById('attendanceDate').value;
+            document.getElementById('sStatus').value = document.getElementById('status-' + studentId).value;
+            document.getElementById('sRemark').value = document.getElementById('remark-' + studentId).value;
+            document.getElementById('singleForm').submit();
+        }
+        /*]]>*/
+    </script>
+</div>
+</html>

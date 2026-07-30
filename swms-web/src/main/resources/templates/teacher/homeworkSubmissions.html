@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='作业提交情况'">
+<head><meta charset="UTF-8"><title>作业提交情况</title></head>
+<div th:fragment="content">
+    <h2>📋 <span th:text="${homework?.title}"></span> - 学生提交情况</h2>
+
+    <div th:if="${msg}" style="background:#d4edda;border:1px solid #28a745;color:#155724;padding:10px;border-radius:6px;margin-bottom:15px;">
+        <span th:text="${msg}"></span>
+    </div>
+
+    <div style="margin:10px 0;color:#555;">
+        课程：<span th:text="${course?.courseName}"></span> |
+        截止时间：<span th:text="${homework?.deadline != null} ? ${#temporals.format(homework.deadline, 'yyyy-MM-dd HH:mm')} : '-'"></span> |
+        总分：<span th:text="${homework?.totalScore}"></span>
+    </div>
+
+    <!-- 已提交学生 -->
+    <h3 style="margin-top:20px;color:#2c3e50;">已提交 (<span th:text="${submissions?.size()}"></span>)</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>提交时间</th>
+                <th>文件</th>
+                <th>状态</th>
+                <th>得分</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(submissions)}">
+                <td colspan="8" style="text-align:center;color:#999;padding:20px;">暂无学生提交</td>
+            </tr>
+            <tr th:each="sub,stat : ${submissions}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${sub.studentNo}"></td>
+                <td th:text="${sub.studentName}"></td>
+                <td th:text="${sub.submitTime != null} ? ${#temporals.format(sub.submitTime, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                <td>
+                    <a th:if="${sub.fileName != null}" th:href="@{/teacher/downloadSubmission(submissionId=${sub.id})}" style="color:#3498db;" th:text="${sub.fileName}"></a>
+                    <span th:if="${sub.fileName == null}">-</span>
+                </td>
+                <td>
+                    <span th:if="${sub.status == 1}" style="color:#27ae60;">已批改</span>
+                    <span th:if="${sub.status != 1}" style="color:#e74c3c;">待批改</span>
+                </td>
+                <td>
+                    <span th:if="${sub.score != null}" th:text="${sub.score}" style="font-weight:bold;"></span>
+                    <span th:if="${sub.score == null}">-</span>
+                </td>
+                <td>
+                    <a th:href="@{/teacher/gradeHomework(submissionId=${sub.id})}" style="color:#8e44ad;text-decoration:none;">批改</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- 未提交学生 -->
+    <h3 style="margin-top:25px;color:#e74c3c;">未提交 (<span th:text="${unsubmitted?.size()}"></span>)</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>学号</th>
+                <th>姓名</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(unsubmitted)}">
+                <td colspan="3" style="text-align:center;color:#999;padding:20px;">所有学生均已提交 🎉</td>
+            </tr>
+            <tr th:each="stu,stat : ${unsubmitted}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${stu.student_no}"></td>
+                <td th:text="${stu.student_name}"></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="margin-top:15px;">
+        <a th:href="@{/teacher/homeworkList(courseId=${course.id})}" style="color:#3498db;text-decoration:none;">← 返回作业列表</a>
+    </div>
+</div>
+</html>

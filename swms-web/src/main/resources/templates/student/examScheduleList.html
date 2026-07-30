@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='考试安排'">
+<head>
+    <meta charset="UTF-8">
+    <title>我的考试安排</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h2 { color: #2c3e50; }
+        .notice-box { background: #fff3cd; border: 1px solid #ffc107; color: #856404; padding: 15px; border-radius: 6px; margin: 15px 0; }
+        .notice-box h3 { margin-top: 0; }
+        .filter-form { margin: 15px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; font-size: 14px; }
+        th { background-color: #34495e; color: white; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        .empty-msg { text-align: center; color: #999; padding: 30px; }
+        .btn-filter { background-color: #f39c12; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; }
+        .btn-filter:hover { background-color: #e67e22; }
+        .link-clear { color: #999; text-decoration: none; margin-left: 8px; }
+        .exam-date { font-weight: bold; color: #2c3e50; }
+        .exam-time { color: #3498db; }
+        .exam-room { color: #e67e22; font-weight: bold; }
+        .warning { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>📅 我的考试安排</h2>
+
+    <!-- 考试须知 -->
+    <div class="notice-box">
+        <h3>📢 考试须知</h3>
+        <p><strong>1.</strong> 请提前 <strong>15分钟</strong> 到达考场，携带 <strong>学生证</strong> 和 <strong>身份证</strong> 入场。</p>
+        <p><strong>2.</strong> 迟到 <strong>15分钟以上</strong> 不得进入考场，视为<strong>缺考</strong>。</p>
+        <p><strong>3.</strong> 请使用黑色签字笔或2B铅笔作答，手机等电子设备<strong>严禁带入</strong>考场。</p>
+        <p><strong>4.</strong> 考试期间请保持安静，服从监考教师安排，违者按<strong>违纪</strong>处理。</p>
+        <p><strong>5.</strong> 考试结束后，试卷和答题卡全部上交，不得带出考场。</p>
+        <p><strong>6.</strong> 注意查看考试时间和考场地点，避免走错考场。</p>
+    </div>
+
+    <!-- 筛选 -->
+    <div class="filter-form">
+        <form th:action="@{/student/examScheduleByDate}" method="get">
+            <label>按考试日期筛选：</label>
+            <input type="date" name="examDate" th:value="${examDate}" />
+            <button type="submit" class="btn-filter">筛选</button>
+            <a href="/student/examScheduleList" class="link-clear">显示全部</a>
+        </form>
+    </div>
+
+    <!-- 考试安排列表 -->
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>课程编号</th>
+                <th>课程名称</th>
+                <th>考试日期</th>
+                <th>考试时间</th>
+                <th>考场</th>
+                <th>监考教师</th>
+                <th>备注</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(examList)}">
+                <td colspan="8" class="empty-msg">暂无考试安排</td>
+            </tr>
+            <tr th:each="exam, stat : ${examList}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${exam.courseNo}"></td>
+                <td th:text="${exam.courseName}"></td>
+                <td class="exam-date" th:text="${exam.examDate}"></td>
+                <td class="exam-time" th:text="${exam.examTime}"></td>
+                <td class="exam-room" th:text="${exam.classroom}"></td>
+                <td th:text="${exam.invigilatorName}"></td>
+                <td th:text="${exam.remark != null} ? ${exam.remark} : '-'"></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</html>

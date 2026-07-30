@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='我的作业'">
+<head><meta charset="UTF-8"><title>我的作业</title></head>
+<div th:fragment="content">
+    <h2>📚 我的作业</h2>
+    <p>请选择要查看作业的课程：</p>
+    <table>
+        <thead>
+            <tr><th>课程名称</th><th>授课教师</th><th>学分</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(courseList)}">
+                <td colspan="4" style="text-align:center;color:#999;padding:30px;">暂无已选课程</td>
+            </tr>
+            <tr th:each="c : ${courseList}">
+                <td th:text="${c.courseName}"></td>
+                <td th:text="${c.teacherName != null} ? ${c.teacherName} : '-'"></td>
+                <td th:text="${c.credit}"></td>
+                <td>
+                    <a th:href="@{/student/homeworkByCourse(courseId=${c.id})}" style="color:#3498db;text-decoration:none;">查看作业 →</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+</html>

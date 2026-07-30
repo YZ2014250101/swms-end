@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='考勤统计'">
+<head>
+    <meta charset="UTF-8">
+    <title>考勤统计</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .stats-row { display: flex; gap: 15px; margin: 15px 0; }
+        .stat-box { flex: 1; padding: 15px; border-radius: 8px; text-align: center; color: #fff; }
+        .stat-normal { background-color: #27ae60; }
+        .stat-late { background-color: #f39c12; }
+        .stat-absent { background-color: #e74c3c; }
+        .stat-rate { background-color: #3498db; }
+        .course-card { border: 1px solid #ddd; border-radius: 8px; padding: 15px; margin: 15px 0; background-color: #f8f9fa; }
+        .course-name { font-size: 16px; font-weight: bold; color: #333; }
+        .course-stats { display: flex; gap: 15px; margin-top: 10px; flex-wrap: wrap; }
+        .mini-stat { background-color: #fff; padding: 8px 12px; border-radius: 5px; border: 1px solid #ddd; font-size: 13px; }
+        .mini-stat span { font-weight: bold; color: #333; }
+        .progress-bar { width: 100%; height: 20px; background-color: #ecf0f1; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #27ae60, #2ecc71); color: #fff; font-size: 12px; text-align: center; line-height: 20px; }
+        .btn { padding: 8px 16px; text-decoration: none; border-radius: 4px; color: #fff; font-size: 14px; display: inline-block; }
+        .btn-warn { background-color: #f39c12; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+    </style>
+</head>
+<div th:fragment="content">
+    <h2>📊 学期考勤统计</h2>
+
+    <!-- 总体统计 -->
+    <div class="stats-row" th:if="${stats}">
+        <div class="stat-box stat-rate">
+            <div style="font-size:28px;" th:text="${stats.attendanceRate} + '%'">0%</div>
+            <div>总出勤率</div>
+        </div>
+        <div class="stat-box stat-normal">
+            <div style="font-size:28px;" th:text="${stats.totalCount}">0</div>
+            <div>总考勤次数</div>
+        </div>
+        <div class="stat-box stat-late">
+            <div style="font-size:28px;" th:text="${stats.lateCount + stats.earlyCount}">0</div>
+            <div>迟到/早退</div>
+        </div>
+        <div class="stat-box stat-absent">
+            <div style="font-size:28px;" th:text="${stats.absentCount}">0</div>
+            <div>缺勤次数</div>
+        </div>
+    </div>
+
+    <!-- 各课程考勤统计 -->
+    <h3 style="margin-top:20px;">📚 各课程考勤情况</h3>
+    <div th:if="${!#maps.isEmpty(courseStats)}">
+        <div class="course-card" th:each="entry : ${courseStats}">
+            <div class="course-name" th:text="${entry.value.courseName}">课程名称</div>
+            <div class="course-stats">
+                <div class="mini-stat">总次数：<span th:text="${entry.value.total}">0</span></div>
+                <div class="mini-stat">出勤：<span th:text="${entry.value.normal}">0</span></div>
+                <div class="mini-stat">迟到：<span th:text="${entry.value.late}">0</span></div>
+                <div class="mini-stat">缺勤：<span th:text="${entry.value.absent}">0</span></div>
+                <div class="mini-stat">出勤率：<span th:text="${entry.value.rate} + '%'">0%</span></div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" th:style="'width:' + ${entry.value.rate} + '%'" 
+                     th:text="${entry.value.rate} + '%'">0%</div>
+            </div>
+        </div>
+    </div>
+    <div th:else class="empty-msg">暂无考勤数据</div>
+
+    <div style="margin-top:20px;">
+        <a th:href="@{/student/myAttendance}" class="btn btn-warn">← 返回考勤列表</a>
+    </div>
+</div>
+</html>

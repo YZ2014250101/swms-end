@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/teacherBase :: body}" th:attr="pageTitle='申诉处理'">
+<head>
+    <meta charset="UTF-8">
+    <title>申诉处理</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .page-header {
+            background-color: #16a085;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .page-header h2 { margin: 0; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: #16a085; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .empty-msg { text-align: center; color: #999; padding: 40px; }
+        .appeal-reason { color: #e74c3c; max-width: 200px; word-wrap: break-word; }
+        .score { font-weight: bold; color: #2c3e50; }
+        .btn-approve {
+            background-color: #27ae60;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .btn-deny {
+            background-color: #e74c3c;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .reply-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            width: 400px;
+        }
+        .reply-modal textarea {
+            width: 100%;
+            height: 80px;
+            margin: 10px 0;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+        }
+        .reply-modal button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            margin-right: 10px;
+        }
+        .btn-submit-approve { background-color: #27ae60; }
+        .btn-submit-deny { background-color: #e74c3c; }
+        .btn-cancel { background-color: #95a5a6; }
+        .btn-back {
+            display: inline-block;
+            background-color: #95a5a6;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        .count-info { margin-bottom: 10px; color: #555; }
+    </style>
+</head>
+<div th:fragment="content">
+    <div class="page-header">
+        <h2>⚖️ 成绩申诉处理</h2>
+        <p style="margin: 5px 0 0 0;">处理学生提交的成绩申诉请求</p>
+    </div>
+    
+    <div class="count-info">
+        待处理申诉 <strong th:text="${#lists.size(gradeList)}"></strong> 条
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>课程</th>
+                <th>平时成绩</th>
+                <th>期末成绩</th>
+                <th>综合成绩</th>
+                <th>申诉原因</th>
+                <th>申诉时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(gradeList)}">
+                <td colspan="9" class="empty-msg">暂无待处理申诉</td>
+            </tr>
+            <tr th:each="grade : ${gradeList}">
+                <td th:text="${grade.studentNo}"></td>
+                <td th:text="${grade.studentName}"></td>
+                <td th:text="${grade.courseName}"></td>
+                <td class="score" th:text="${grade.dailyScore}"></td>
+                <td class="score" th:text="${grade.finalScore}"></td>
+                <td class="score" th:text="${grade.totalScore}"></td>
+                <td class="appeal-reason" th:text="${grade.appealReason}"></td>
+                <td th:text="${grade.updateTime != null} ? ${#temporals.format(grade.updateTime, 'yyyy-MM-dd HH:mm')} : '-'"></td>
+                <td>
+                    <button class="btn-approve" 
+                            th:onclick="'showReplyModal(' + ${grade.id} + ', 2)'"
+                            style="background-color: #27ae60; color: white; padding: 6px 12px; border-radius: 4px; border: none; cursor: pointer; font-size: 13px;">✅ 通过申诉</button>
+                    <button class="btn-deny" 
+                            th:onclick="'showReplyModal(' + ${grade.id} + ', 3)'"
+                            style="background-color: #e74c3c; color: white; padding: 6px 12px; border-radius: 4px; border: none; cursor: pointer; font-size: 13px;">❌ 驳回申诉</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <!-- 回复弹窗 -->
+    <div id="replyModal" class="reply-modal">
+        <h3 id="modalTitle">处理申诉</h3>
+        <p>请输入处理意见：</p>
+        <textarea id="appealReply" placeholder="请输入处理意见..."></textarea>
+        <div>
+            <button class="btn-cancel" onclick="closeReplyModal()">取消</button>
+            <button id="submitBtn" class="btn-submit-approve" onclick="submitAppeal()">确认</button>
+        </div>
+    </div>
+    
+    <a href="/teacher/gradeManagement" class="btn-back">← 返回成绩管理</a>
+    
+    <script>
+        var appealGradeId = null;
+        var appealStatus = null;
+        
+        function showReplyModal(id, status) {
+            appealGradeId = id;
+            appealStatus = status;
+            document.getElementById('appealReply').value = '';
+            document.getElementById('modalTitle').textContent = status === 2 ? '✅ 通过申诉' : '❌ 驳回申诉';
+            var btn = document.getElementById('submitBtn');
+            btn.className = status === 2 ? 'btn-submit-approve' : 'btn-submit-deny';
+            btn.textContent = status === 2 ? '确认通过' : '确认驳回';
+            document.getElementById('replyModal').style.display = 'block';
+        }
+        
+        function closeReplyModal() {
+            document.getElementById('replyModal').style.display = 'none';
+            appealGradeId = null;
+            appealStatus = null;
+        }
+        
+        function submitAppeal() {
+            var reply = document.getElementById('appealReply').value.trim();
+            if (!reply) {
+                alert('请输入处理意见！');
+                return;
+            }
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/teacher/handleAppeal';
+            
+            var idInput = document.createElement('input');
+            idInput.name = 'id';
+            idInput.value = appealGradeId;
+            form.appendChild(idInput);
+            
+            var statusInput = document.createElement('input');
+            statusInput.name = 'appealStatus';
+            statusInput.value = appealStatus;
+            form.appendChild(statusInput);
+            
+            var replyInput = document.createElement('input');
+            replyInput.name = 'appealReason';
+            replyInput.value = reply;
+            form.appendChild(replyInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+</div>
+</html>

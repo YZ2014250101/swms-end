@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='编辑院系'">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑院系</title>
+</head>
+<div th:fragment="content">
+    <h2>编辑院系</h2>
+    <form th:action="@{/admin/updateDepartment}" method="post" style="max-width:500px;">
+        <input type="hidden" name="id" th:value="${department.id}">
+        <div style="margin-bottom:15px;">
+            <label>院系名称：</label>
+            <input type="text" name="name" th:value="${department.name}" required style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;">
+        </div>
+        <div style="margin-bottom:15px;">
+            <label>院系代码：</label>
+            <input type="text" name="code" th:value="${department.code}" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;">
+        </div>
+        <div style="margin-bottom:15px;">
+            <label>描述：</label>
+            <textarea name="description" rows="3" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;" th:text="${department.description}"></textarea>
+        </div>
+        <div style="margin-bottom:15px;">
+            <label>状态：</label>
+            <select name="status" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;">
+                <option value="1" th:selected="${department.status==1}">启用</option>
+                <option value="0" th:selected="${department.status==0}">禁用</option>
+            </select>
+        </div>
+        <button type="submit" style="padding:10px 20px;background:#4CAF50;color:white;border:none;border-radius:4px;cursor:pointer;">保存</button>
+        <a th:href="@{/admin/departmentList}" style="margin-left:10px;text-decoration:none;color:#666;">返回</a>
+    </form>
+</div>
+</html>
