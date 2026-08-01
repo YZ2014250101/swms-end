@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='用户访问日志'">
+<head>
+    <meta charset="UTF-8">
+    <title>用户访问日志</title>
+</head>
+<div th:fragment="content">
+    <style>
+        .search-box {
+            background: #fff; border-radius: 10px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .search-box select, .search-box input {
+            padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;
+        }
+        .search-box button {
+            padding: 8px 20px; background: #3498db; color: #fff; border: none;
+            border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .search-box button:hover { background: #2980b9; }
+        table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        th { background: #2c3e50; color: #fff; padding: 12px; text-align: left; font-size: 13px; }
+        td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+        tr:hover td { background: #f8f9fa; }
+        .empty { text-align: center; padding: 40px; color: #999; }
+        .url-cell { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    </style>
+
+    <h2 style="color:#2c3e50; margin-bottom:20px;">用户访问日志查询</h2>
+
+    <div class="search-box">
+        <form method="get" action="/admin/userVisitLog" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <label>角色：</label>
+            <select name="role" id="roleSelect">
+                <option value="">请选择</option>
+                <option value="student" th:selected="${searchRole == 'student'}">学生</option>
+                <option value="teacher" th:selected="${searchRole == 'teacher'}">教师</option>
+                <option value="admin" th:selected="${searchRole == 'admin'}">管理员</option>
+            </select>
+            <label id="idLabel">学号/工号：</label>
+            <input type="text" name="userId" th:value="${searchUserId}" id="userIdInput" placeholder="请输入学号/工号" required>
+            <button type="submit">查询</button>
+        </form>
+        <script>
+            var roleSelect = document.getElementById('roleSelect');
+            var idLabel = document.getElementById('idLabel');
+            var userIdInput = document.getElementById('userIdInput');
+            function updatePlaceholder() {
+                var v = roleSelect.value;
+                if (v === 'student') { idLabel.textContent = '学号：'; userIdInput.placeholder = '请输入学号'; }
+                else if (v === 'teacher') { idLabel.textContent = '工号：'; userIdInput.placeholder = '请输入教师工号'; }
+                else if (v === 'admin') { idLabel.textContent = '管理员编号：'; userIdInput.placeholder = '请输入管理员编号'; }
+                else { idLabel.textContent = '学号/工号：'; userIdInput.placeholder = '请输入学号/工号'; }
+            }
+            roleSelect.addEventListener('change', updatePlaceholder);
+            updatePlaceholder();
+        </script>
+    </div>
+
+    <table th:if="${visitLogs != null and !visitLogs.isEmpty()}">
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>访问日期</th>
+                <th>访问时间</th>
+                <th>访问URL</th>
+                <th>IP地址</th>
+                <th>用户名</th>
+                <th>角色</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="log, stat : ${visitLogs}">
+                <td th:text="${stat.count}">1</td>
+                <td th:text="${log.visitDate}">-</td>
+                <td th:text="${log.visitTime}">-</td>
+                <td class="url-cell" th:text="${log.url}">-</td>
+                <td th:text="${log.ip}">-</td>
+                <td th:text="${log.username ?: '-'}">-</td>
+                <td th:text="${log.role}">-</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div th:if="${visitLogs != null and visitLogs.isEmpty()}" class="empty">
+        该用户暂无访问记录
+    </div>
+
+    <div th:if="${visitLogs == null}" class="empty">
+        请选择角色并输入学号/工号进行查询
+    </div>
+</div>
+</html>

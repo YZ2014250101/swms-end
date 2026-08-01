@@ -52,8 +52,14 @@ public class DatabaseInitConfig {
         // 创建院系专业班级表
         createDeptMajorClassTables();
 
+        // 创建排课表（如果不存在）
+        createScheduleTableIfNotExists();
+
         // 创建系统日志表
         createSystemLogTable();
+
+        // 创建访问日志表
+        createVisitLogTable();
     }
 
     /**
@@ -362,6 +368,65 @@ public class DatabaseInitConfig {
             System.out.println("系统日志表检查/创建完成");
         } catch (Exception e) {
             System.err.println("创建系统日志表失败: " + e.getMessage());
+        }
+    }
+
+    private void createScheduleTableIfNotExists() {
+        try {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS schedule (" +
+                "id INT AUTO_INCREMENT PRIMARY KEY," +
+                "course_id INT NOT NULL COMMENT '课程ID'," +
+                "week_day INT COMMENT '星期几（1-7）'," +
+                "start_section INT COMMENT '开始节次'," +
+                "end_section INT COMMENT '结束节次'," +
+                "classroom VARCHAR(100) COMMENT '上课教室'," +
+                "week_range VARCHAR(100) COMMENT '周次范围（如1-16）'," +
+                "INDEX idx_course_id (course_id)" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            System.out.println("排课表检查/创建完成");
+        } catch (Exception e) {
+            System.err.println("创建排课表失败: " + e.getMessage());
+        }
+    }
+
+    private void createVisitLogTable() {
+        try {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS visit_log (" +
+                "id INT AUTO_INCREMENT PRIMARY KEY," +
+                "visit_date DATE COMMENT '访问日期'," +
+                "visit_time DATETIME COMMENT '访问时间'," +
+                "url VARCHAR(500) COMMENT '访问URL'," +
+                "ip VARCHAR(50) COMMENT 'IP地址'," +
+                "user_agent VARCHAR(500) COMMENT '浏览器标识'," +
+                "session_id VARCHAR(100) COMMENT '会话ID'," +
+                "user_id VARCHAR(50) COMMENT '业务编号'," +
+                "username VARCHAR(100) COMMENT '用户名'," +
+                "role VARCHAR(20) COMMENT '角色'," +
+                "INDEX idx_visit_date (visit_date)," +
+                "INDEX idx_url (url(100))" +
+                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            // 已有表补充或修正user_id列（兼容MySQL 5.7）
+            try {
+                Integer cnt = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'visit_log' AND COLUMN_NAME = 'user_id'",
+                    Integer.class);
+                if (cnt != null && cnt == 0) {
+                    jdbcTemplate.execute("ALTER TABLE visit_log ADD COLUMN user_id VARCHAR(50) COMMENT '业务编号' AFTER session_id");
+                    System.out.println("visit_log表已补充user_id列");
+                } else if (cnt != null && cnt == 1) {
+                    // 列已存在，检查类型是否为VARCHAR，不是则修改
+                    String colType = jdbcTemplate.queryForObject(
+                        "SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'visit_log' AND COLUMN_NAME = 'user_id'",
+                        String.class);
+                    if (colType != null && !"varchar".equalsIgnoreCase(colType)) {
+                        jdbcTemplate.execute("ALTER TABLE visit_log MODIFY COLUMN user_id VARCHAR(50) COMMENT '业务编号'");
+                        System.out.println("visit_log表user_id列已修改为VARCHAR");
+                    }
+                }
+            } catch (Exception ignored) {}
+            System.out.println("访问日志表检查/创建完成");
+        } catch (Exception e) {
+            System.err.println("创建访问日志表失败: " + e.getMessage());
         }
     }
 }

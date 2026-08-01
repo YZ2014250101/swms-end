@@ -5,27 +5,31 @@
 
     <!-- 查询所有管理员 -->
     <select id="selectAllAdmin" resultType="Admin">
-        select id,username,password,name
+        select id,adminId,username,password,name,age,gender,role
         from admin
     </select>
     <!-- 根据ID查询单个管理员 -->
     <select id="selectAdminById" resultType="Admin">
-        select id,username,password,name
+        select id,adminId,username,password,name,age,gender,role
         from admin
         where id = #{id}
     </select>
     <!-- 新增管理员 -->
     <insert id="insertAdmin">
-        insert into admin(username,password,name)
-        values(#{username},#{password},#{name})
+        insert into admin(adminId,username,password,name,age,gender,role)
+        values(#{adminId},#{username},#{password},#{name},#{age},#{gender},#{role})
     </insert>
 
     <!-- 修改管理员 -->
     <update id="updateAdmin">
         update admin set
+            adminId=#{adminId},
             username=#{username},
             password=#{password},
-            name=#{name}
+            name=#{name},
+            age=#{age},
+            gender=#{gender},
+            role=#{role}
         where id=#{id}
     </update>
 
@@ -42,7 +46,7 @@
 
     <!-- 根据用户名查询管理员（登录校验用） -->
     <select id="selectByUsername" resultType="Admin">
-        select id,username,password,name
+        select id,adminId,username,password,name,age,gender,role
         from admin
         where username = #{username}
     </select>

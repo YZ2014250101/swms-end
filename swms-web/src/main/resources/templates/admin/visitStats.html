@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/adminBase :: body}" th:attr="pageTitle='流量统计'">
+<head>
+    <meta charset="UTF-8">
+    <title>流量统计</title>
+</head>
+<div th:fragment="content">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+
+        .stats-cards {
+            display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;
+        }
+        .stat-card {
+            flex: 1; min-width: 150px;
+            background: #fff; border-radius: 10px; padding: 20px;
+            text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-top: 4px solid #3498db;
+        }
+        .stat-card.today { border-top-color: #e74c3c; }
+        .stat-card.week { border-top-color: #2ecc71; }
+        .stat-card.month { border-top-color: #f39c12; }
+        .stat-card.year { border-top-color: #9b59b6; }
+        .stat-card.total { border-top-color: #3498db; }
+
+        .stat-label { font-size: 13px; color: #7f8c8d; margin-bottom: 8px; }
+        .stat-value { font-size: 28px; font-weight: bold; color: #2c3e50; }
+
+        .chart-container {
+            background: #fff; border-radius: 10px; padding: 20px;
+            margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .chart-title {
+            font-size: 16px; font-weight: bold; color: #2c3e50;
+            margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #eee;
+        }
+        .chart-wrapper {
+            position: relative; height: 300px;
+        }
+    </style>
+
+    <h2 style="color:#2c3e50; margin-bottom:20px;">网站流量统计</h2>
+
+    <!-- 统计卡片 -->
+    <div class="stats-cards">
+        <div class="stat-card today">
+            <div class="stat-label">今日访问量</div>
+            <div class="stat-value" th:text="${todayVisits}">0</div>
+        </div>
+        <div class="stat-card week">
+            <div class="stat-label">本周访问量</div>
+            <div class="stat-value" th:text="${weekVisits}">0</div>
+        </div>
+        <div class="stat-card month">
+            <div class="stat-label">本月访问量</div>
+            <div class="stat-value" th:text="${monthVisits}">0</div>
+        </div>
+        <div class="stat-card year">
+            <div class="stat-label">本年访问量</div>
+            <div class="stat-value" th:text="${yearVisits}">0</div>
+        </div>
+        <div class="stat-card total">
+            <div class="stat-label">总访问量</div>
+            <div class="stat-value" th:text="${totalVisits}">0</div>
+        </div>
+    </div>
+
+    <!-- 今日实时访问量（按小时） -->
+    <div class="chart-container">
+        <div class="chart-title">
+            今日实时访问量（按小时）
+            <span style="font-size:12px;color:#999;margin-left:10px;">页面每60秒自动刷新</span>
+        </div>
+        <div class="chart-wrapper">
+            <canvas id="hourlyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 日访问量折线图 -->
+    <div class="chart-container">
+        <div class="chart-title">日访问量趋势（最近30天）</div>
+        <div class="chart-wrapper">
+            <canvas id="dailyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 月访问量折线图 -->
+    <div class="chart-container">
+        <div class="chart-title">月访问量趋势（最近12个月）</div>
+        <div class="chart-wrapper">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 年访问量折线图 -->
+    <div class="chart-container">
+        <div class="chart-title">年访问量趋势</div>
+        <div class="chart-wrapper">
+            <canvas id="yearlyChart"></canvas>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        // 今日实时访问量（按小时）
+        const hourlyData = /*[[${hourlyStats}]]*/ [];
+        const hourlyLabels = hourlyData.map(d => d.hour_label);
+        const hourlyCounts = hourlyData.map(d => d.count);
+        // ==========新增逻辑：未来时间数据置null，截断折线==========
+        const nowHour = new Date().getHours();
+        hourlyData.forEach((item, index) => {
+            // 将hour_label转为数字小时，例如 "16:00" → 16
+            const hourNum = parseInt(item.hour_label.split(":")[0]);
+            if (hourNum > nowHour) {
+                hourlyCounts[index] = null;
+            }
+        });
+        new Chart(document.getElementById('hourlyChart'), {
+            type: 'line',
+            data: {
+                labels: hourlyLabels,
+                datasets: [{
+                    label: '访问量',
+                    data: hourlyCounts,
+                    borderColor: '#00b894',
+                    backgroundColor: 'rgba(0,184,148,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'top' } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+
+        // 日访问量数据
+        const dailyData = /*[[${dailyStats}]]*/ [];
+        const dailyLabels = dailyData.map(d => d.date_label);
+        const dailyCounts = dailyData.map(d => d.count);
+
+        new Chart(document.getElementById('dailyChart'), {
+            type: 'line',
+            data: {
+                labels: dailyLabels,
+                datasets: [{
+                    label: '日访问量',
+                    data: dailyCounts,
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231,76,60,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 2,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'top' } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+
+        // 月访问量数据
+        const monthlyData = /*[[${monthlyStats}]]*/ [];
+        const monthlyLabels = monthlyData.map(d => d.month_label);
+        const monthlyCounts = monthlyData.map(d => d.count);
+
+        new Chart(document.getElementById('monthlyChart'), {
+            type: 'line',
+            data: {
+                labels: monthlyLabels,
+                datasets: [{
+                    label: '月访问量',
+                    data: monthlyCounts,
+                    borderColor: '#f39c12',
+                    backgroundColor: 'rgba(243,156,18,0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 3,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'top' } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+
+        // 年访问量数据
+        const yearlyData = /*[[${yearlyStats}]]*/ [];
+        const yearlyLabels = yearlyData.map(d => d.year_label);
+        const yearlyCounts = yearlyData.map(d => d.count);
+
+        new Chart(document.getElementById('yearlyChart'), {
+            type: 'line',
+            data: {
+                labels: yearlyLabels,
+                datasets: [{
+                    label: '年访问量',
+                    data: yearlyCounts,
+                    borderColor: '#9b59b6',
+                    backgroundColor: 'rgba(155,89,182,0.1)',
+                    fill: true,
+                    tension: 0.1,
+                    pointRadius: 5,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true, position: 'top' } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+
+        // 每60秒自动刷新页面
+        setTimeout(function() { location.reload(); }, 60000);
+    </script>
+</div>
+</html>

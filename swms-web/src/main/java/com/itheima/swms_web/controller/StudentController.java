@@ -8,6 +8,7 @@ import com.itheima.swms_web.entity.Attendance;
 import com.itheima.swms_web.entity.Homework;
 import com.itheima.swms_web.entity.HomeworkSubmission;
 import com.itheima.swms_web.entity.ExamSchedule;
+
 import com.itheima.swms_web.service.StudentService;
 import com.itheima.swms_web.service.CourseService;
 import com.itheima.swms_web.service.SystemConfigService;
@@ -17,9 +18,11 @@ import com.itheima.swms_web.service.GradeService;
 import com.itheima.swms_web.service.AttendanceService;
 import com.itheima.swms_web.service.HomeworkService;
 import com.itheima.swms_web.service.ExamScheduleService;
+import com.itheima.swms_web.service.ScheduleService;
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -54,13 +57,13 @@ public class StudentController {
     private HomeworkService homeworkService;
     @Resource
     private ExamScheduleService examScheduleService;
+    @Resource
+    private ScheduleService scheduleService;
 
-        // 学生个人信息页（仅学生可访问）
     @GetMapping("/myInfo")
     public String myInfo(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
         model.addAttribute("stu", stu);
-        // 添加当前学期信息
         Semester currentSemester = semesterService.findCurrent();
         model.addAttribute("currentSemester", currentSemester);
         String msg = (String) session.getAttribute("msg");
@@ -71,26 +74,22 @@ public class StudentController {
         return "student/myInfo";
     }
 
-
-    // 展示【可选课程列表】
     @GetMapping("/courseList")
     public String courseList(Model model, HttpSession session){
         List<Course> allCourse = courseService.selectAllCourse();
         String msg = (String) session.getAttribute("msg");
         if(msg != null){
             model.addAttribute("msg",msg);
-            session.removeAttribute("msg"); // 使用后清除，防止一直显示
-        }        
+            session.removeAttribute("msg");
+        }
         model.addAttribute("courseList",allCourse);
         model.addAttribute("globalSelectable", systemConfigService.getGlobalSelectable());
-        // 添加选课时间段信息
         model.addAttribute("selectStartTime", systemConfigService.getSelectStartTime());
         model.addAttribute("selectEndTime", systemConfigService.getSelectEndTime());
         model.addAttribute("inSelectTimeRange", systemConfigService.isInSelectTimeRange());
         return "student/courseList";
     }
 
-    // 执行选课
     @GetMapping("/selectCourse")
     public String selectCourse(Integer courseId, Model model, HttpSession session){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -117,8 +116,6 @@ public class StudentController {
         return "redirect:/student/courseList";
     }
 
-
-    // 我的已选课程
     @GetMapping("/myCourse")
     public String myCourse(Model model, HttpSession session){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -137,7 +134,6 @@ public class StudentController {
         return "student/myCourse";
     }
 
-    // 退选课程
     @GetMapping("/dropCourse")
     public String dropCourse(Integer courseId, HttpSession session){
         if (!systemConfigService.isInSelectTimeRange()) {
@@ -149,7 +145,6 @@ public class StudentController {
         return "redirect:/student/myCourse";
     }
 
-    // 修改密码页面
     @GetMapping("/changePassword")
     public String changePassword(Model model, HttpSession session){
         String msg = (String) session.getAttribute("msg");
@@ -160,7 +155,6 @@ public class StudentController {
         return "student/changePassword";
     }
 
-    // 执行修改密码
     @PostMapping("/doChangePassword")
     public String doChangePassword(String oldPassword, String newPassword, HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -177,30 +171,18 @@ public class StudentController {
         }
     }
 
-    // ==================== 公告查看接口 ====================
-
-    /**
-     * 查看全校公告列表
-     */
     @GetMapping("/announcementList")
     public String announcementList(Model model){
-        // 查询已发布且范围为全校或学生的公告
         List<Announcement> list = announcementService.findPublished();
-        // 过滤出全校公告(scope=0)和仅学生可见(scope=1)的公告
         model.addAttribute("announcementList", list);
         model.addAttribute("tab", "all");
         return "student/announcementList";
     }
 
-    /**
-     * 查看课程公告列表
-     */
     @GetMapping("/courseAnnouncementList")
     public String courseAnnouncementList(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
-        // 获取学生已选课程
         List<Course> myCourses = courseService.getSelectedCourseByStudentId(stu.getId());
-        // 查询每门课程的公告
         List<Announcement> courseAnnouncements = new java.util.ArrayList<>();
         for (Course course : myCourses) {
             List<Announcement> anns = announcementService.findByCourseId(course.getId());
@@ -212,44 +194,29 @@ public class StudentController {
         return "student/announcementList";
     }
 
-    /**
-     * 查看公告详情
-     */
     @GetMapping("/announcementDetail")
     public String announcementDetail(Integer id, Model model){
         model.addAttribute("announcement", announcementService.findById(id));
         return "student/announcementDetail";
     }
 
-    // ==================== 成绩管理接口 ====================
-
-    /**
-     * 我的成绩列表（含GPA统计）
-     */
     @GetMapping("/gradeList")
     public String gradeList(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
-        // 查询学生所有成绩
         List<Grade> gradeList = gradeService.findByStudentId(stu.getId());
-        // 过滤出已发布的成绩供查看
         List<Grade> publishedList = new java.util.ArrayList<>();
         for (Grade g : gradeList) {
             if (g.getStatus() != null && g.getStatus() == 1) {
                 publishedList.add(g);
             }
         }
-        // 计算GPA
         Map<String, Object> gpaInfo = gradeService.calculateGPA(stu.getId());
-        
         model.addAttribute("gradeList", publishedList);
         model.addAttribute("gpaInfo", gpaInfo);
         model.addAttribute("allGrades", gradeList);
         return "student/gradeList";
     }
 
-    /**
-     * 历史成绩查看（所有状态的成绩）
-     */
     @GetMapping("/gradeHistory")
     public String gradeHistory(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -260,24 +227,19 @@ public class StudentController {
         return "student/gradeHistory";
     }
 
-    /**
-     * 导出成绩为CSV
-     */
     @GetMapping("/exportGrade")
     public void exportGrade(HttpServletResponse response, HttpSession session) {
         try {
             Student stu = (Student) session.getAttribute("loginUser");
             List<Grade> gradeList = gradeService.findByStudentId(stu.getId());
-            // 只导出已发布的成绩
             List<Grade> publishedList = new java.util.ArrayList<>();
             for (Grade g : gradeList) {
                 if (g.getStatus() != null && g.getStatus() == 1) {
                     publishedList.add(g);
                 }
             }
-            
             response.setContentType("text/csv; charset=UTF-8");
-            response.setHeader("Content-Disposition", 
+            response.setHeader("Content-Disposition",
                 "attachment; filename=我的成绩_" + stu.getName() + ".csv");
             response.getWriter().write('\ufeff');
             response.getWriter().write("序号,课程名称,课程编号,教师,平时成绩,期末成绩,综合成绩,状态\n");
@@ -299,9 +261,6 @@ public class StudentController {
         }
     }
 
-    /**
-     * 跳转到成绩申诉页面
-     */
     @GetMapping("/toAppeal")
     public String toAppeal(Integer gradeId, Model model){
         Grade grade = gradeService.findById(gradeId);
@@ -309,9 +268,6 @@ public class StudentController {
         return "student/gradeAppeal";
     }
 
-    /**
-     * 提交成绩申诉
-     */
     @PostMapping("/submitAppeal")
     public String submitAppeal(Integer gradeId, String appealReason, HttpSession session){
         if (appealReason != null && !appealReason.trim().isEmpty()) {
@@ -323,39 +279,27 @@ public class StudentController {
         return "redirect:/student/gradeList";
     }
 
-    // ==================== 考勤管理接口（学生端） ====================
-
-    /**
-     * 学生个人考勤记录页面
-     */
     @GetMapping("/myAttendance")
     public String myAttendance(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
         List<Attendance> attendanceList = attendanceService.findByStudentId(stu.getId());
         Map<String, Object> stats = attendanceService.getStudentStats(stu.getId());
-        
         model.addAttribute("attendanceList", attendanceList);
         model.addAttribute("stats", stats);
         return "student/attendanceList";
     }
 
-    /**
-     * 学生考勤统计页面
-     */
     @GetMapping("/attendanceStats")
     public String attendanceStats(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
         Map<String, Object> stats = attendanceService.getStudentStats(stu.getId());
         List<Attendance> attendanceList = attendanceService.findByStudentId(stu.getId());
-        
-        // 按课程分组统计
         Map<Integer, List<Attendance>> byCourse = new java.util.LinkedHashMap<>();
         for (Attendance a : attendanceList) {
             if (a.getCourseId() != null) {
                 byCourse.computeIfAbsent(a.getCourseId(), k -> new java.util.ArrayList<>()).add(a);
             }
         }
-        // 计算每门课的出勤率
         Map<Integer, Map<String, Object>> courseStats = new java.util.LinkedHashMap<>();
         for (Map.Entry<Integer, List<Attendance>> entry : byCourse.entrySet()) {
             int total = entry.getValue().size();
@@ -372,38 +316,27 @@ public class StudentController {
             cs.put("rate", rate);
             courseStats.put(entry.getKey(), cs);
         }
-        
         model.addAttribute("stats", stats);
         model.addAttribute("courseStats", courseStats);
         model.addAttribute("attendanceList", attendanceList);
         return "student/attendanceStats";
     }
 
-    // ==================== 作业管理接口（学生端） ====================
-
-    /**
-     * 我的作业列表（先选课程）
-     */
     @GetMapping("/myHomework")
     public String myHomework(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
         if(stu == null) return "redirect:/student/login";
-        // 查询学生已选课程
         List<Course> courseList = courseService.getSelectedCourseByStudentId(stu.getId());
         model.addAttribute("courseList", courseList);
         return "student/homeworkList";
     }
 
-    /**
-     * 某课程的作业列表（学生视角）
-     */
     @GetMapping("/homeworkByCourse")
     public String homeworkByCourse(@RequestParam Integer courseId, Model model, HttpSession session){
         Student stu = (Student) session.getAttribute("loginUser");
         if(stu == null) return "redirect:/student/login";
         Course course = courseService.findById(courseId);
         List<Homework> homeworkList = homeworkService.findByCourseId(courseId);
-        // 为每个作业查询学生的提交状态
         for(Homework hw : homeworkList){
             HomeworkSubmission sub = homeworkService.findSubmission(hw.getId(), stu.getId());
             hw.setDescription(sub != null ? (sub.getStatus() == 1 ? "已批改" : "已提交") : "未提交");
@@ -418,9 +351,6 @@ public class StudentController {
         return "student/homeworkByCourse";
     }
 
-    /**
-     * 查看作业详情
-     */
     @GetMapping("/homeworkDetail")
     public String homeworkDetail(@RequestParam Integer homeworkId, Model model, HttpSession session){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -431,9 +361,6 @@ public class StudentController {
         return "student/homeworkDetail";
     }
 
-    /**
-     * 提交作业页面
-     */
     @GetMapping("/submitHomework")
     public String submitHomework(@RequestParam Integer homeworkId, Model model, HttpSession session){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -441,15 +368,11 @@ public class StudentController {
         HomeworkSubmission sub = homeworkService.findSubmission(homeworkId, stu.getId());
         model.addAttribute("homework", hw);
         model.addAttribute("submission", sub);
-        // 判断是否已过截止时间（补交）
         boolean isOverdue = hw.getDeadline() != null && java.time.LocalDateTime.now().isAfter(hw.getDeadline());
         model.addAttribute("isOverdue", isOverdue);
         return "student/submitHomework";
     }
 
-    /**
-     * 保存作业提交
-     */
     @PostMapping("/doSubmitHomework")
     public String doSubmitHomework(@RequestParam Integer homeworkId,
                                     @RequestParam(required = false) String content,
@@ -457,8 +380,6 @@ public class StudentController {
                                     HttpSession session){
         Student stu = (Student) session.getAttribute("loginUser");
         Homework hw = homeworkService.findById(homeworkId);
-
-        // 处理文件上传
         String fileName = null;
         String filePath = null;
         if(file != null && !file.isEmpty()){
@@ -475,11 +396,8 @@ public class StudentController {
                 e.printStackTrace();
             }
         }
-
-        // 检查是否已提交过
         HomeworkSubmission exist = homeworkService.findSubmission(homeworkId, stu.getId());
         if(exist != null){
-            // 补交/重新提交
             exist.setContent(content);
             if(fileName != null){
                 exist.setFileName(fileName);
@@ -488,7 +406,6 @@ public class StudentController {
             homeworkService.resubmit(exist);
             session.setAttribute("msg", "作业已重新提交");
         } else {
-            // 首次提交
             HomeworkSubmission sub = new HomeworkSubmission();
             sub.setHomeworkId(homeworkId);
             sub.setStudentId(stu.getId());
@@ -501,9 +418,6 @@ public class StudentController {
         return "redirect:/student/homeworkByCourse?courseId=" + hw.getCourseId();
     }
 
-    /**
-     * 下载作业附件
-     */
     @GetMapping("/downloadHomework")
     public void downloadHomework(@RequestParam Integer homeworkId, HttpServletResponse response){
         try {
@@ -520,11 +434,6 @@ public class StudentController {
         }
     }
 
-    // ==================== 考试管理接口（学生端） ====================
-
-    /**
-     * 我的考试安排列表
-     */
     @GetMapping("/examScheduleList")
     public String examScheduleList(HttpSession session, Model model){
         Student stu = (Student) session.getAttribute("loginUser");
@@ -534,9 +443,6 @@ public class StudentController {
         return "student/examScheduleList";
     }
 
-    /**
-     * 按日期筛选考试安排
-     */
     @GetMapping("/examScheduleByDate")
     public String examScheduleByDate(@RequestParam(required = false) String examDate,
                                       HttpSession session, Model model){
@@ -551,6 +457,45 @@ public class StudentController {
         model.addAttribute("examList", examList);
         model.addAttribute("examDate", examDate);
         return "student/examScheduleList";
+    }
+
+    @GetMapping("/mySchedule")
+    public String mySchedule(@RequestParam(required = false) Integer week,
+                             HttpSession session, Model model){
+        Student stu = (Student) session.getAttribute("loginUser");
+        if(stu == null) return "redirect:/student/login";
+
+        // 构造【节次编号 → 时间段】映射
+        Map<Integer, String> sectionTimeMap = new HashMap<>();
+        sectionTimeMap.put(1, "08:00~08:45");
+        sectionTimeMap.put(2, "08:55~09:40");
+        sectionTimeMap.put(3, "10:10~10:55");
+        sectionTimeMap.put(4, "11:05~11:50");
+        sectionTimeMap.put(5, "14:20~15:05");
+        sectionTimeMap.put(6, "15:15~16:00");
+        sectionTimeMap.put(7, "16:30~17:15");
+        sectionTimeMap.put(8, "17:25~18:10");
+        sectionTimeMap.put(9, "19:00~19:45");
+        sectionTimeMap.put(10, "19:55~20:40");
+        sectionTimeMap.put(11, "20:50~21:35");
+
+        // 存入Model，传给Thymeleaf页面
+        model.addAttribute("sectionTimeMap", sectionTimeMap);
+        // 从Service获取课表网格数据
+        Map<String, Object> gridData = scheduleService.getStudentScheduleGrid(stu.getId(), week);
+        model.addAttribute("scheduleMap", gridData.get("scheduleMap"));
+        model.addAttribute("validWeeks", gridData.get("validWeeks"));
+        model.addAttribute("currentWeek", gridData.get("currentWeek"));
+        model.addAttribute("autoSwitched", gridData.get("autoSwitched"));
+        model.addAttribute("hasSchedules", gridData.get("hasSchedules"));
+        model.addAttribute("weekScheduleCount", gridData.get("weekScheduleCount"));
+        model.addAttribute("maxWeek", 20);
+
+        // 同时获取已选课程列表（无排课时展示）
+        List<Course> selectedCourses = courseService.getSelectedCourseByStudentId(stu.getId());
+        model.addAttribute("selectedCourses", selectedCourses);
+
+        return "student/schedule";
     }
 
 }

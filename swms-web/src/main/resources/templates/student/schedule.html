@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html th:replace="~{layout/studentBase :: body}" th:attr="pageTitle='我的课表'">
+<head>
+    <meta charset="UTF-8">
+    <title>我的课表</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+
+        /* 工具栏 */
+        .toolbar {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; background: #f8f9fa; border-radius: 8px; margin-bottom: 16px;
+        }
+        .toolbar label { font-weight: bold; color: #2c3e50; }
+        .week-select {
+            padding: 6px 12px; border: 1px solid #ddd; border-radius: 4px;
+            font-size: 14px; cursor: pointer;
+        }
+        .nav-btn {
+            padding: 6px 16px; background: #3498db; color: #fff;
+            border-radius: 4px; text-decoration: none; font-size: 13px;
+            transition: background 0.2s;
+        }
+        .nav-btn:hover { background: #2980b9; }
+        .nav-btn:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+        /* 有效周次提示条 */
+        .week-info {
+            padding: 8px 16px; background: #e8f5e9; border-radius: 6px;
+            margin-bottom: 12px; font-size: 13px; color: #2e7d32;
+        }
+        .auto-switch-hint {
+            color: #e67e22; font-size: 13px; margin-left: 8px;
+        }
+
+        /* 课表表格 */
+        .schedule-table {
+            width: 100%; border-collapse: collapse; table-layout: fixed;
+        }
+        .schedule-table th, .schedule-table td {
+            border: 1px solid #ddd; text-align: center; vertical-align: middle;
+        }
+        .schedule-table th {
+            background: #34495e; color: #fff; padding: 10px 4px;
+            font-size: 14px; font-weight: bold;
+        }
+        .time-col { background: #ecf0f1; width: 90px; }
+        .section-label { font-weight: bold; color: #2c3e50; font-size: 14px; }
+        .section-time { font-size: 11px; color: #95a5a6; margin-top: 2px; }
+        .course-cell { height: 60px; padding: 4px; }
+
+        /* 课程卡片 */
+        .course-card {
+            border-radius: 6px; padding: 8px 6px; margin: 2px;
+            font-size: 12px; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+            line-height: 1.4;
+        }
+        .course-card .cname { font-weight: bold; font-size: 13px; }
+        .course-card .cinfo { opacity: 0.9; margin-top: 2px; }
+
+        /* 按星期分配颜色 */
+        .bg-mon { background: #667eea; }
+        .bg-tue { background: #f5576c; }
+        .bg-wed { background: #4facfe; }
+        .bg-thu { background: #43e97b; }
+        .bg-fri { background: #fa709a; }
+        .bg-sat { background: #a8edea; color: #333; }
+        .bg-sun { background: #ff9a9e; color: #333; }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center; color: #999; padding: 40px 20px;
+        }
+        .empty-state p { margin: 5px 0; }
+
+        /* 已选课程列表 */
+        .course-list-table {
+            width: 100%; border-collapse: collapse; margin-top: 12px;
+        }
+        .course-list-table th, .course-list-table td {
+            border: 1px solid #ddd; padding: 10px;
+        }
+        .course-list-table th { background: #f2f2f2; text-align: center; }
+        .badge-pending {
+            background: #fff3cd; color: #856404; padding: 3px 10px;
+            border-radius: 12px; font-size: 12px;
+        }
+    </style>
+</head>
+<div th:fragment="content">
+
+    <!-- 工具栏：周次选择 -->
+    <div class="toolbar">
+        <label>第</label>
+        <select class="week-select" onchange="location.href='/student/mySchedule?week=' + this.value">
+            <option th:each="i : ${#numbers.sequence(1, maxWeek)}"
+                    th:value="${i}"
+                    th:selected="${i == currentWeek}"
+                    th:style="${validWeeks != null and validWeeks.contains(i)} ? 'background:#d4edda;' : ''"
+                    th:text="${i} + (${validWeeks != null and validWeeks.contains(i)} ? '周 ★' : '周')"></option>
+        </select>
+        <label>周</label>
+        <span th:if="${autoSwitched}" class="auto-switch-hint">已自动跳转到有课的周次</span>
+        <div style="margin-left:auto; display:flex; gap:8px;">
+            <a th:if="${currentWeek > 1}" th:href="@{/student/mySchedule(week=${currentWeek - 1})}" class="nav-btn">上一周</a>
+            <a th:if="${currentWeek < maxWeek}" th:href="@{/student/mySchedule(week=${currentWeek + 1})}" class="nav-btn">下一周</a>
+        </div>
+    </div>
+
+    <!-- 有课周次提示 -->
+    <div th:if="${validWeeks != null and !validWeeks.isEmpty()}" class="week-info">
+        <strong>本学期有课周次：</strong>
+        <span th:each="w : ${validWeeks}" th:text="${w} + ' '"></span>
+        <span style="color:#888;">（下拉框中标记 ★ 的周次有课程）</span>
+    </div>
+
+    <!-- 课表表格 -->
+    <table class="schedule-table">
+        <thead>
+            <tr>
+                <th class="time-col">节次/时间</th>
+                <th>周一</th>
+                <th>周二</th>
+                <th>周三</th>
+                <th>周四</th>
+                <th>周五</th>
+                <th>周六</th>
+                <th>周日</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- #numbers.sequence(1,11) 生成1~11节次 -->
+            <tr th:each="section : ${#numbers.sequence(1,11)}">
+                <td class="time-col">
+                    <div class="section-label" th:text="'第' + ${section} + '节'"></div>
+                    <!-- 根据section从map取出时间段 -->
+                     
+                    <div class="section-time" th:text="${sectionTimeMap.get(section)}"></div>
+
+                    
+                </td>
+                <!-- 循环周一到周日 1~7 -->
+                <td th:each="weekDay : ${#numbers.sequence(1,7)}">
+                    <!-- 当前星期下所有课程map -->
+                    <th:block th:with="dayCourseMap = ${scheduleMap.get(weekDay)}">
+                        <!-- 如果该星期没有任何课程，直接空白 -->
+                               
+
+                        <th:block th:if="${dayCourseMap != null}">
+                            <!-- 遍历当天所有课程（key:startSection） -->
+
+                            <div th:each="entry : ${dayCourseMap}"
+
+                                th:if="${section >= entry.value.startSection && section <= entry.value.endSection}">
+
+                                <div th:text="${entry.value.courseName}"></div>
+                                <div th:text="${entry.value.teacherName}"></div>
+                                <div th:text="${entry.value.classroom}"></div>
+                            </div>
+                        </th:block>
+                    </th:block>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+<script th:inline="javascript">
+    console.log("sectionTimeMap=", sectionTimeMap);
+</script>
+
+</div>
+</html>

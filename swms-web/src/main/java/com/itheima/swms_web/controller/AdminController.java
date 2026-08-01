@@ -27,6 +27,7 @@ import com.itheima.swms_web.service.MajorService;
 import com.itheima.swms_web.service.ClassInfoService;
 import com.itheima.swms_web.service.SystemLogService;
 import com.itheima.swms_web.mapper.StudentCourseMapper;
+import com.itheima.swms_web.mapper.VisitLogMapper;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -77,6 +78,8 @@ public class AdminController {
     private SystemLogService systemLogService;
     @Resource
     private StudentCourseMapper studentCourseMapper;
+    @Resource
+    private VisitLogMapper visitLogMapper;
 
 
     // 管理员个人信息页
@@ -1125,5 +1128,50 @@ public class AdminController {
             systemConfigService.add(config);
         }
         return "redirect:/admin/systemSettings";
+    }
+
+    // ==================== 流量统计 ====================
+
+    @GetMapping("/visitStats")
+    public String visitStats(Model model) {
+        // 汇总数据
+        model.addAttribute("totalVisits", visitLogMapper.getTotalVisits());
+        model.addAttribute("todayVisits", visitLogMapper.getTodayVisits());
+        model.addAttribute("weekVisits", visitLogMapper.getWeekVisits());
+        model.addAttribute("monthVisits", visitLogMapper.getMonthVisits());
+        model.addAttribute("yearVisits", visitLogMapper.getYearVisits());
+
+        // 今日实时访问量（按小时）
+        model.addAttribute("hourlyStats", visitLogMapper.getTodayHourlyStats());
+
+        // 日访问量（最近30天）
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.LocalDate monthAgo = today.minusDays(29);
+        model.addAttribute("dailyStats", visitLogMapper.getDailyStats(
+                monthAgo.toString(), today.toString()));
+
+        // 月访问量（最近12个月）
+        String thisMonth = today.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM"));
+        String yearAgoMonth = today.minusMonths(11).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM"));
+        model.addAttribute("monthlyStats", visitLogMapper.getMonthlyStats(yearAgoMonth, thisMonth));
+
+        // 年访问量
+        model.addAttribute("yearlyStats", visitLogMapper.getYearlyStats());
+
+        return "admin/visitStats";
+    }
+
+    @GetMapping("/userVisitLog")
+    public String userVisitLog(@RequestParam(required = false) String userId,
+                               @RequestParam(required = false) String role,
+                               Model model) {
+        model.addAttribute("searchUserId", userId);
+        model.addAttribute("searchRole", role);
+        if (userId != null && !userId.isEmpty() && role != null && !role.isEmpty()) {
+            model.addAttribute("visitLogs", visitLogMapper.findByUserIdAndRole(userId, role));
+        } else {
+            model.addAttribute("visitLogs", null);
+        }
+        return "admin/userVisitLog";
     }
 }

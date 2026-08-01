@@ -73,3 +73,31 @@ CREATE TABLE IF NOT EXISTS announcement (
     INDEX idx_status (status),
     INDEX idx_course_id (course_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告表';
+
+-- 创建排课表（如果不存在）
+CREATE TABLE IF NOT EXISTS schedule (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    course_id INT NOT NULL COMMENT '课程ID',
+    week_day INT COMMENT '星期几（1-7代表周一至周日）',
+    start_section INT COMMENT '开始节次',
+    end_section INT COMMENT '结束节次',
+    classroom VARCHAR(100) COMMENT '上课教室',
+    week_range VARCHAR(100) COMMENT '周次范围（如1-16）',
+    INDEX idx_course_id (course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='排课表';
+
+-- 创建访问日志表（如果不存在）
+CREATE TABLE IF NOT EXISTS visit_log (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    visit_date DATE COMMENT '访问日期',
+    visit_time DATETIME COMMENT '访问时间',
+    url VARCHAR(500) COMMENT '访问URL',
+    ip VARCHAR(50) COMMENT 'IP地址',
+    user_agent VARCHAR(500) COMMENT '浏览器标识',
+    session_id VARCHAR(100) COMMENT '会话ID',
+    user_id VARCHAR(50) COMMENT '业务编号',
+    username VARCHAR(100) COMMENT '用户名',
+    role VARCHAR(20) COMMENT '角色',
+    INDEX idx_visit_date (visit_date),
+    INDEX idx_url (url(100))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='访问日志表';
