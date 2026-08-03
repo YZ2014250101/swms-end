@@ -161,4 +161,43 @@ public class SemesterServiceImpl implements SemesterService {
                 return "未知";
         }
     }
+
+    /**
+     * 开启/关闭指定学期的成绩录入功能
+     * 同一时间只允许一个学期开启成绩录入
+     * @param id 学期ID
+     * @param enabled 0关闭 1开启
+     */
+    @Override
+    @Transactional
+    public void setGradeInputEnabled(Integer id, Integer enabled) {
+        // 先关闭所有学期的成绩录入开关
+        semesterMapper.resetGradeInput();
+        // 如果是开启，再设置指定学期的开关为1
+        if (enabled != null && enabled == 1) {
+            semesterMapper.setGradeInputEnabled(id, 1);
+        }
+    }
+
+    /**
+     * 查询成绩录入开关已开启的学期
+     * @return 成绩录入开关已开启的学期对象，没有则返回null
+     */
+    @Override
+    public Semester findGradeInputSemester() {
+        Semester semester = semesterMapper.findGradeInputSemester();
+        if (semester != null) {
+            semester.setStatusName(getStatusName(semester.getStatus()));
+        }
+        return semester;
+    }
+
+    /**
+     * 判断当前是否允许成绩录入
+     * @return true允许 false不允许
+     */
+    @Override
+    public boolean isGradeInputEnabled() {
+        return semesterMapper.findGradeInputSemester() != null;
+    }
 }

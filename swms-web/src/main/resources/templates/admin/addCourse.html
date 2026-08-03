@@ -2,11 +2,17 @@
 <html th:replace="layout/adminBase :: body" th:attr="pageTitle='新增课程'">
 <div th:fragment="content">
     <h2>新增课程</h2>
+    <div th:if="${errorMsg != null}" style="color: #e74c3c; background: #fdecea; padding: 10px; border-radius: 4px; margin-bottom: 15px;">
+        <span th:text="${errorMsg}"></span>
+    </div>
     <form th:action="@{/admin/addCourse}" method="post">
         <table>
             <tr>
                 <td>课程编号：</td>
-                <td><input type="text" name="courseNo" required></td>
+                <td>
+                    <input type="text" name="courseNo" required pattern="\d{2}[12]\d{3}" title="格式：YY+S+XXX（如251001，25=2025年，1=第一学期，001=序号）" placeholder="如：251001">
+                    <small style="color:#888;">格式：YY+S+XXX（如251001，25=2025年，1=第一学期，001=序号）</small>
+                </td>
             </tr>
             <tr>
                 <td>课程名称：</td>

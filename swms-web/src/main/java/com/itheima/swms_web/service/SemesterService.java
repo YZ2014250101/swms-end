@@ -65,4 +65,24 @@ public interface SemesterService {
      * @return 状态名称
      */
     String getStatusName(Integer status);
+
+    /**
+     * 开启/关闭指定学期的成绩录入功能
+     * 同一时间只允许一个学期开启成绩录入
+     * @param id 学期ID
+     * @param enabled 0关闭 1开启
+     */
+    void setGradeInputEnabled(Integer id, Integer enabled);
+
+    /**
+     * 查询成绩录入开关已开启的学期
+     * @return 成绩录入开关已开启的学期对象，没有则返回null
+     */
+    Semester findGradeInputSemester();
+
+    /**
+     * 判断当前是否允许成绩录入
+     * @return true允许 false不允许
+     */
+    boolean isGradeInputEnabled();
 }

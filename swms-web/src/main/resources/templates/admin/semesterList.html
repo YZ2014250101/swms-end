@@ -33,6 +33,7 @@
             <th>选课时间段</th>
             <th>考试时间段</th>
             <th>成绩录入时间段</th>
+            <th>成绩录入开关</th>
             <th>学期状态</th>
             <th>是否当前</th>
             <th>操作</th>
@@ -68,6 +69,22 @@
                 <span th:if="${semester.gradeStartTime == null or semester.gradeStartTime == '' or semester.gradeEndTime == null or semester.gradeEndTime == ''}" style="color:gray;">未设置</span>
             </td>
             <td>
+                <!-- 成绩录入开关：同一时间只允许一个学期开启 -->
+                <span th:if="${semester.gradeInputEnabled != null and semester.gradeInputEnabled == 1}" style="color: #27ae60; font-weight: bold;">
+                    已开启
+                </span>
+                <a th:if="${semester.gradeInputEnabled == null or semester.gradeInputEnabled != 1}"
+                   th:href="@{/admin/toggleGradeInput(id=${semester.id}, enabled=1)}"
+                   onclick="return confirm('确定开启该学期的成绩录入功能吗？开启后将关闭其他学期的成绩录入。')">
+                    [开启]
+                </a>
+                <a th:if="${semester.gradeInputEnabled != null and semester.gradeInputEnabled == 1}"
+                   th:href="@{/admin/toggleGradeInput(id=${semester.id}, enabled=0)}"
+                   onclick="return confirm('确定关闭该学期的成绩录入功能吗？')">
+                    [关闭]
+                </a>
+            </td>
+            <td>
 
                 <br>
                 <!-- 使用data-id存储学期ID，通过JavaScript跳转 -->
@@ -80,13 +97,13 @@
             </td>
             <td>
                 <span th:if="${semester.isCurrent == 1}" class="current-tag">✓ 当前</span>
-                <span th:else>
+                <span th:if="${semester.isCurrent != 1}">
                     <a th:href="@{/admin/setCurrentSemester(id=${semester.id})}">[设为当前]</a>
                 </span>
             </td>
             <td>
                 <a th:href="@{'/admin/toEditSemester?id=' + ${semester.id}}">编辑</a>
-                <a th:href="@{'/admin/deleteSemester?id=' + ${semester.id}}" 
+                <a th:href="@{'/admin/deleteSemester?id=' + ${semester.id}}"
                    onclick="return confirm('确定删除该学期吗？')">删除</a>
             </td>
         </tr>

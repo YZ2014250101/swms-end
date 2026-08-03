@@ -65,4 +65,23 @@ public interface SemesterMapper {
      * @param status 状态：0开学 1期中 2期末 3放假
      */
     void updateStatus(Integer id, Integer status);
+
+    /**
+     * 将所有学期的成绩录入开关设为0
+     */
+    void resetGradeInput();
+
+    /**
+     * 设置指定学期的成绩录入开关为指定值
+     * @param id 学期ID
+     * @param enabled 0关闭 1开启
+     */
+    void setGradeInputEnabled(@org.apache.ibatis.annotations.Param("id") Integer id,
+                              @org.apache.ibatis.annotations.Param("enabled") Integer enabled);
+
+    /**
+     * 查询成绩录入开关已开启的学期
+     * @return 成绩录入开关已开启的学期对象，没有则返回null
+     */
+    Semester findGradeInputSemester();
 }

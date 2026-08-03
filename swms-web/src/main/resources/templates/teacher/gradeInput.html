@@ -63,6 +63,16 @@
         }
         a { color: #4a90d9; text-decoration: none; margin: 0 5px; }
         a.delete { color: #e74c3c; }
+        .grade-input-disabled {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+            font-size: 15px;
+            text-align: center;
+        }
     </style>
 </head>
 <div th:fragment="content">
@@ -71,6 +81,16 @@
         <span th:text="'课程编号：' + ${course.courseNo}"></span>
     </div>
 
+    <!-- 成绩录入开关提示：未开启或课程不属于当前成绩录入学期时显示 -->
+    <div th:if="${gradeInputAllowed == null or gradeInputAllowed == false}" class="grade-input-disabled">
+        <span th:text="${gradeInputMsg != null ? gradeInputMsg : '当前不允许成绩录入'}"></span>
+    </div>
+    <div th:if="${gradeInputAllowed == null or gradeInputAllowed == false}" style="margin-top: 15px;">
+        <a href="/teacher/gradeManagement" style="color: #4a90d9; text-decoration: none;">← 返回课程列表</a>
+    </div>
+
+    <!-- 成绩录入开启时才显示录入表单 -->
+    <div th:if="${gradeInputAllowed != null and gradeInputAllowed == true}">
     <div class="score-formula">
         📐 综合成绩 = 平时成绩 × 30% + 期末成绩 × 70%（系统自动计算）
     </div>
@@ -181,5 +201,6 @@
             return true;
         }
     </script>
+    </div><!-- /th:if gradeInputAllowed -->
 </div>
 </html>

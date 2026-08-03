@@ -186,10 +186,27 @@ public class AdminController {
      * @return 新增课程页面模板路径
      */
     @GetMapping("/toAddCourse")
-    public String toAddCourse(Model model){
+    public String toAddCourse(@RequestParam(value = "error", required = false) String error, Model model){
         // 查询所有教师，供页面下拉选择
         model.addAttribute("teacherList", teacherService.findAll());
+        if ("1".equals(error)) {
+            model.addAttribute("errorMsg", "课程编号格式错误，需为6位数字：YY+S+XXX（如251001，25=2025年，1=第一学期，001=序号）");
+        }
         return "admin/addCourse";
+    }
+
+    /**
+     * 校验课程编号格式
+     * 格式规则：YY{1|2}XXX，共6位数字
+     *   - 前两位为年份（如25代表2025年）
+     *   - 第三位为学期（1第一学期，2第二学期）
+     *   - 后三位为课程序号（001-999）
+     * 示例：251001 表示2025年第一学期第001号课程
+     * @param courseNo 课程编号
+     * @return true格式正确 false格式错误
+     */
+    private boolean isValidCourseNo(String courseNo) {
+        return courseNo != null && courseNo.matches("^\\d{2}[12]\\d{3}$");
     }
 
     /**
@@ -220,6 +237,12 @@ public class AdminController {
             @RequestParam("classroom") String classroom,
             @RequestParam("weekRange") String weekRange
     ){
+        // 0. 校验课程编号格式：YY{1|2}XXX（如251001）
+        if (!isValidCourseNo(courseNo)) {
+            // 格式不正确，重定向回新增页面并提示错误
+            return "redirect:/admin/toAddCourse?error=1";
+        }
+
         // 1. 创建课程对象并设置基本信息
         Course course = new Course();
         course.setCourseNo(courseNo);
@@ -473,7 +496,21 @@ public class AdminController {
     public String semesterList(Model model){
         model.addAttribute("semesterList", semesterService.findAll());
         model.addAttribute("currentSemester", semesterService.findCurrent());
+        model.addAttribute("gradeInputSemester", semesterService.findGradeInputSemester());
         return "admin/semesterList";
+    }
+
+    /**
+     * 开启/关闭指定学期的成绩录入功能
+     * 同一时间只允许一个学期开启成绩录入
+     * @param id 学期ID
+     * @param enabled 0关闭 1开启
+     * @return 重定向到学期列表页面
+     */
+    @GetMapping("/toggleGradeInput")
+    public String toggleGradeInput(Integer id, Integer enabled){
+        semesterService.setGradeInputEnabled(id, enabled);
+        return "redirect:/admin/semesterList";
     }
 
     /**

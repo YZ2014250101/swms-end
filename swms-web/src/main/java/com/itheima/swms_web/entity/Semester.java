@@ -22,4 +22,5 @@ public class Semester {
     private Integer status;          // 学期状态：0开学 1期中 2期末 3放假
     private String statusName;       // 状态名称（用于页面显示）
     private Integer isCurrent;       // 是否当前学期：0否 1是
+    private Integer gradeInputEnabled; // 成绩录入开关：0关闭 1开启
 }

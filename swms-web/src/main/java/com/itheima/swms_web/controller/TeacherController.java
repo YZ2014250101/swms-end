@@ -381,6 +381,9 @@ public class TeacherController {
 
     /**
      * 成绩录入页面（显示该课程的所有学生，可录入成绩）
+     * 受管理员按学期设置的成绩录入开关控制：
+     *   - 管理员未开启任何学期的成绩录入时，教师无法录入
+     *   - 开启某学期后，教师只能录入课程编号（YY{1|2}XXX）匹配该学期的课程成绩
      */
     @GetMapping("/gradeInput")
     public String gradeInput(Integer courseId, HttpSession session, Model model){
@@ -390,20 +393,104 @@ public class TeacherController {
         // 获取该课程的选课学生列表
         List<Student> studentList = teacherService.getStudentListByCourse(courseId);
         Course course = courseService.findById(courseId);
-        
+
+        // 检查成绩录入开关：管理员是否已开启某学期的成绩录入
+        Semester gradeInputSemester = semesterService.findGradeInputSemester();
+        boolean gradeInputAllowed = false;
+        String gradeInputMsg = null;
+        if (gradeInputSemester == null) {
+            gradeInputMsg = "管理员尚未开启成绩录入功能，请联系管理员开启对应学期的成绩录入。";
+        } else if (course == null || course.getCourseNo() == null) {
+            gradeInputMsg = "课程信息异常，无法录入成绩。";
+        } else if (!courseMatchesSemester(course.getCourseNo(), gradeInputSemester)) {
+            gradeInputMsg = "当前成绩录入已开启的学期为：" + gradeInputSemester.getAcademicYear() + " "
+                    + gradeInputSemester.getSemesterName() + "，该课程不属于此学期，无法录入成绩。";
+        } else {
+            gradeInputAllowed = true;
+        }
+
         model.addAttribute("gradeList", gradeList);
         model.addAttribute("studentList", studentList);
         model.addAttribute("course", course);
         model.addAttribute("currentSemester", semesterService.findCurrent());
+        model.addAttribute("gradeInputAllowed", gradeInputAllowed);
+        model.addAttribute("gradeInputMsg", gradeInputMsg);
         return "teacher/gradeInput";
     }
 
     /**
+     * 判断课程编号是否属于指定学期
+     * 课程编号格式：YY{1|2}XXX（如251001）
+     *   - 前两位为年份代码（如25对应2025年）
+     *   - 第三位为学期代码（1第一学期，2第二学期）
+     * 学期的academicYear格式如"2025-2026"，取起始年份后两位；
+     * semesterName含"一"视为第一学期，含"二"视为第二学期。
+     * @param courseNo 课程编号
+     * @param semester 学期对象
+     * @return true属于该学期 false不属于
+     */
+    private boolean courseMatchesSemester(String courseNo, Semester semester) {
+        if (courseNo == null || courseNo.length() < 3 || semester == null) {
+            return false;
+        }
+        // 课程编号前两位为年份代码
+        String courseYearCode = courseNo.substring(0, 2);
+        // 课程编号第三位为学期代码
+        String courseSemesterCode = courseNo.substring(2, 3);
+
+        // 从学期的academicYear提取年份代码（如"2025-2026"→"25"）
+        String academicYear = semester.getAcademicYear();
+        if (academicYear == null || academicYear.length() < 4) {
+            return false;
+        }
+        String semesterYearCode = academicYear.substring(2, 4);
+
+        // 从学期的semesterName推断学期代码
+        String semesterName = semester.getSemesterName();
+        String semesterCode;
+        if (semesterName != null && semesterName.contains("一")) {
+            semesterCode = "1";
+        } else if (semesterName != null && semesterName.contains("二")) {
+            semesterCode = "2";
+        } else {
+            return false;
+        }
+
+        return courseYearCode.equals(semesterYearCode) && courseSemesterCode.equals(semesterCode);
+    }
+
+    /**
+     * 判断指定课程是否允许成绩录入
+     * 需同时满足：管理员已开启某学期的成绩录入开关 且 该课程编号属于该学期
+     * @param courseId 课程主键ID
+     * @return true允许 false不允许
+     */
+    private boolean isGradeInputAllowedForCourse(Integer courseId) {
+        if (courseId == null) {
+            return false;
+        }
+        Semester semester = semesterService.findGradeInputSemester();
+        if (semester == null) {
+            return false;
+        }
+        Course course = courseService.findById(courseId);
+        if (course == null || course.getCourseNo() == null) {
+            return false;
+        }
+        return courseMatchesSemester(course.getCourseNo(), semester);
+    }
+
+    /**
      * 保存单个学生成绩
+     * 受成绩录入开关控制：未开启或课程不属于已开启学期时拒绝保存
      */
     @PostMapping("/saveGrade")
     public String saveGrade(Grade grade, HttpSession session){
         Teacher teacher = (Teacher) session.getAttribute("loginUser");
+        // 成绩录入开关校验：未开启或课程不属于已开启学期时拒绝保存
+        if (!isGradeInputAllowedForCourse(grade.getCourseId())) {
+            return "redirect:/teacher/gradeInput?courseId=" + grade.getCourseId();
+        }
         grade.setTeacherId(teacher.getId());
         Grade existing = gradeService.findByStudentAndCourse(grade.getStudentId(), grade.getCourseId());
         if (existing != null) {
@@ -419,6 +506,7 @@ public class TeacherController {
 
     /**
      * 批量保存成绩
+     * 受成绩录入开关控制：未开启或课程不属于已开启学期时拒绝保存
      */
     @PostMapping("/batchSaveGrade")
     public String batchSaveGrade(@RequestParam("studentIds") List<Integer> studentIds,
@@ -426,6 +514,10 @@ public class TeacherController {
                                  @RequestParam(value = "dailyScores", required = false) List<Double> dailyScores,
                                  @RequestParam(value = "finalScores", required = false) List<Double> finalScores,
                                  HttpSession session){
+        // 成绩录入开关校验
+        if (!isGradeInputAllowedForCourse(courseId)) {
+            return "redirect:/teacher/gradeInput?courseId=" + courseId;
+        }
         Teacher teacher = (Teacher) session.getAttribute("loginUser");
         // 遍历保存每个学生的成绩
         for (int i = 0; i < studentIds.size(); i++) {

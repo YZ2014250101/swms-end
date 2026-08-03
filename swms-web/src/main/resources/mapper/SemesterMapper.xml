@@ -7,7 +7,7 @@
     <select id="findAll" resultType="Semester">
         SELECT id, academic_year, semester_name, start_date, end_date,
                select_start_time, select_end_time, exam_start_time, exam_end_time,
-               grade_start_time, grade_end_time, status, is_current
+               grade_start_time, grade_end_time, status, is_current, grade_input_enabled
         FROM semester
         ORDER BY is_current DESC, id DESC
     </select>
@@ -16,7 +16,7 @@
     <select id="findById" resultType="Semester">
         SELECT id, academic_year, semester_name, start_date, end_date,
                select_start_time, select_end_time, exam_start_time, exam_end_time,
-               grade_start_time, grade_end_time, status, is_current
+               grade_start_time, grade_end_time, status, is_current, grade_input_enabled
         FROM semester
         WHERE id = #{id}
     </select>
@@ -25,9 +25,19 @@
     <select id="findCurrent" resultType="Semester">
         SELECT id, academic_year, semester_name, start_date, end_date,
                select_start_time, select_end_time, exam_start_time, exam_end_time,
-               grade_start_time, grade_end_time, status, is_current
+               grade_start_time, grade_end_time, status, is_current, grade_input_enabled
         FROM semester
         WHERE is_current = 1
+        LIMIT 1
+    </select>
+
+    <!-- 查询成绩录入开关已开启的学期 -->
+    <select id="findGradeInputSemester" resultType="Semester">
+        SELECT id, academic_year, semester_name, start_date, end_date,
+               select_start_time, select_end_time, exam_start_time, exam_end_time,
+               grade_start_time, grade_end_time, status, is_current, grade_input_enabled
+        FROM semester
+        WHERE grade_input_enabled = 1
         LIMIT 1
     </select>
 
@@ -35,10 +45,10 @@
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO semester (academic_year, semester_name, start_date, end_date,
                              select_start_time, select_end_time, exam_start_time, exam_end_time,
-                             grade_start_time, grade_end_time, status, is_current)
+                             grade_start_time, grade_end_time, status, is_current, grade_input_enabled)
         VALUES (#{academicYear}, #{semesterName}, #{startDate}, #{endDate},
                 #{selectStartTime}, #{selectEndTime}, #{examStartTime}, #{examEndTime},
-                #{gradeStartTime}, #{gradeEndTime}, #{status}, #{isCurrent})
+                #{gradeStartTime}, #{gradeEndTime}, #{status}, #{isCurrent}, 0)
     </insert>
 
     <!-- 更新学期信息 -->
@@ -76,6 +86,16 @@
     <!-- 更新学期状态 -->
     <update id="updateStatus">
         UPDATE semester SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <!-- 将所有学期的成绩录入开关设为0 -->
+    <update id="resetGradeInput">
+        UPDATE semester SET grade_input_enabled = 0
+    </update>
+
+    <!-- 设置指定学期的成绩录入开关 -->
+    <update id="setGradeInputEnabled">
+        UPDATE semester SET grade_input_enabled = #{enabled} WHERE id = #{id}
     </update>
 
 </mapper>

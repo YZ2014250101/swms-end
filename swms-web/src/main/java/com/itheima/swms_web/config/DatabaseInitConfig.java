@@ -60,6 +60,28 @@ public class DatabaseInitConfig {
 
         // 创建访问日志表
         createVisitLogTable();
+
+        // 为semester表添加成绩录入开关字段
+        addGradeInputEnabledColumnIfNotExists();
+    }
+
+    /**
+     * 检查并为semester表添加grade_input_enabled字段（成绩录入开关：1开启 0关闭）
+     * 管理员可按学期开启/关闭教师成绩录入功能
+     */
+    private void addGradeInputEnabledColumnIfNotExists() {
+        try {
+            Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'semester' AND COLUMN_NAME = 'grade_input_enabled'",
+                Integer.class
+            );
+            if (count == null || count == 0) {
+                jdbcTemplate.execute("ALTER TABLE semester ADD COLUMN grade_input_enabled TINYINT DEFAULT 0 COMMENT '成绩录入开关：1开启 0关闭'");
+                System.out.println("已为semester表添加grade_input_enabled字段");
+            }
+        } catch (Exception e) {
+            System.err.println("添加grade_input_enabled字段失败: " + e.getMessage());
+        }
     }
 
     /**
