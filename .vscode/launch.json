@@ -2,6 +2,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "SwmsApplication",
+            "request": "launch",
+            "mainClass": "com.itheima.swms_web.SwmsApplication",
+            "projectName": "swms-web"
+        },
+        {
+            "type": "java",
             "name": "Spring Boot-SwmsWebApplication<swms-web>",
             "request": "launch",
             "cwd": "${workspaceFolder}",
