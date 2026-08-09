@@ -2,7 +2,7 @@ package com.itheima.swms_web.controller;
 import com.itheima.swms_web.entity.Course;
 import com.itheima.swms_web.entity.Grade;
 import com.itheima.swms_web.entity.Student;
-import com.itheima.swms_web.entity.Semester;
+
 import com.itheima.swms_web.entity.Announcement;
 import com.itheima.swms_web.entity.Attendance;
 import com.itheima.swms_web.entity.Homework;
@@ -19,25 +19,27 @@ import com.itheima.swms_web.service.AttendanceService;
 import com.itheima.swms_web.service.HomeworkService;
 import com.itheima.swms_web.service.ExamScheduleService;
 import com.itheima.swms_web.service.ScheduleService;
+import com.itheima.swms_web.util.Result;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-@Controller
-@RequestMapping("/student")
+@RestController
+@RequestMapping("/api/student")
 public class StudentController {
     @Resource
     private StudentService studentService;
@@ -61,178 +63,212 @@ public class StudentController {
     private ScheduleService scheduleService;
 
     @GetMapping("/myInfo")
-    public String myInfo(HttpSession session, Model model){
+    public Result<Map<String, Object>> getInfo(HttpSession session) {
+        // 登录校验（旧Session方式，仅过渡）
         Student stu = (Student) session.getAttribute("loginUser");
-        model.addAttribute("stu", stu);
-        Semester currentSemester = semesterService.findCurrent();
-        model.addAttribute("currentSemester", currentSemester);
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        return "student/myInfo";
+        Map<String, Object> map = new HashMap<>();
+        map.put("studentId", stu.getStudentId());
+        map.put("name", stu.getName());
+        map.put("gender", stu.getGender());
+        map.put("major", stu.getMajor());
+        return Result.success(map);
     }
 
     @GetMapping("/courseList")
-    public String courseList(Model model, HttpSession session){
-        List<Course> allCourse = courseService.selectAllCourse();
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg");
+    public Result<Map<String, Object>> courseList(HttpSession session) {
+        Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        model.addAttribute("courseList",allCourse);
-        model.addAttribute("globalSelectable", systemConfigService.getGlobalSelectable());
-        model.addAttribute("selectStartTime", systemConfigService.getSelectStartTime());
-        model.addAttribute("selectEndTime", systemConfigService.getSelectEndTime());
-        model.addAttribute("inSelectTimeRange", systemConfigService.isInSelectTimeRange());
-        return "student/courseList";
+        List<Course> allCourse = courseService.selectAllCourse();
+        Map<String, Object> map = new HashMap<>();
+        map.put("courseList", allCourse);
+        map.put("globalSelectable", systemConfigService.getGlobalSelectable());
+        map.put("selectStartTime", systemConfigService.getSelectStartTime());
+        map.put("selectEndTime", systemConfigService.getSelectEndTime());
+        map.put("inSelectTimeRange", systemConfigService.isInSelectTimeRange());
+        return Result.success(map);
     }
 
     @GetMapping("/selectCourse")
-    public String selectCourse(Integer courseId, Model model, HttpSession session){
+    public Result<Map<String, Object>> selectCourse(Integer courseId, HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         int res = courseService.selectCourse(stu.getId(), courseId);
-        if(res == 1){
-            session.setAttribute("msg","选课成功！");
-        }else if(res == 2){
-            session.setAttribute("msg","选课失败，课程人数已满");
-        }else if(res == 3){
-            session.setAttribute("msg","你已经选过该课程，不可重复选择");
-        }else if(res == 4){
-            session.setAttribute("msg","选课失败，该课程暂未开放选课");
-        }else if(res == 5){
-            session.setAttribute("msg","选课失败，当前选课系统已关闭");
-        }else if(res == 6){
+        String msg;
+        if (res == 1) {
+            msg = "选课成功！";
+        } else if (res == 2) {
+            msg = "选课失败，课程人数已满";
+        } else if (res == 3) {
+            msg = "你已经选过该课程，不可重复选择";
+        } else if (res == 4) {
+            msg = "选课失败，该课程暂未开放选课";
+        } else if (res == 5) {
+            msg = "选课失败，当前选课系统已关闭";
+        } else if (res == 6) {
             String startTime = systemConfigService.getSelectStartTime();
             String endTime = systemConfigService.getSelectEndTime();
-            if(startTime != null && !startTime.isEmpty()){
-                session.setAttribute("msg","选课失败，当前不在选课时间段内（" + startTime + " 至 " + endTime + "）");
-            }else{
-                session.setAttribute("msg","选课失败，当前不在选课时间段内");
+            if (startTime != null && !startTime.isEmpty()) {
+                msg = "选课失败，当前不在选课时间段内（" + startTime + " 至 " + endTime + "）";
+            } else {
+                msg = "选课失败，当前不在选课时间段内";
             }
+        } else {
+            msg = "选课失败";
         }
-        return "redirect:/student/courseList";
+        if (res == 1) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("msg", msg);
+            return Result.success(map);
+        } else {
+            return Result.fail(400, msg);
+        }
     }
 
     @GetMapping("/myCourse")
-    public String myCourse(Model model, HttpSession session){
+    public Result<Map<String, Object>> myCourse(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Course> selected = courseService.getSelectedCourseByStudentId(stu.getId());
-        model.addAttribute("myCourseList",selected);
         boolean canDrop = systemConfigService.isInSelectTimeRange();
-        model.addAttribute("canDrop", canDrop);
+        Map<String, Object> map = new HashMap<>();
+        map.put("myCourseList", selected);
+        map.put("canDrop", canDrop);
         if (!canDrop) {
-            model.addAttribute("dropHint", "当前不在选课时间段内，无法退选课程");
+            map.put("dropHint", "当前不在选课时间段内，无法退选课程");
         }
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg");
-        }
-        return "student/myCourse";
+        return Result.success(map);
     }
 
     @GetMapping("/dropCourse")
-    public String dropCourse(Integer courseId, HttpSession session){
-        if (!systemConfigService.isInSelectTimeRange()) {
-            session.setAttribute("msg", "当前不在选课时间段内，无法退选课程");
-            return "redirect:/student/myCourse";
-        }
+    public Result<Map<String, Object>> dropCourse(Integer courseId, HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
-        courseService.dropCourse(stu.getId(),courseId);
-        return "redirect:/student/myCourse";
-    }
-
-    @GetMapping("/changePassword")
-    public String changePassword(Model model, HttpSession session){
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        return "student/changePassword";
+        if (!systemConfigService.isInSelectTimeRange()) {
+            return Result.fail(400, "当前不在选课时间段内，无法退选课程");
+        }
+        courseService.dropCourse(stu.getId(), courseId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "退课成功");
+        return Result.success(map);
     }
 
     @PostMapping("/doChangePassword")
-    public String doChangePassword(String oldPassword, String newPassword, HttpSession session, Model model){
+    public Result<Map<String, Object>> doChangePassword(String oldPassword, String newPassword, HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         int res = studentService.changePassword(stu.getId(), oldPassword, newPassword);
-        if(res == 1){
-            session.setAttribute("msg","密码修改成功");
-            return "redirect:/student/myInfo";
-        }else if(res == 2){
-            model.addAttribute("msg","原密码错误");
-            return "student/changePassword";
-        }else{
-            model.addAttribute("msg","修改失败");
-            return "student/changePassword";
+        if (res == 1) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("msg", "密码修改成功");
+            return Result.success(map);
+        } else if (res == 2) {
+            return Result.fail(400, "原密码错误");
+        } else {
+            return Result.fail(400, "修改失败");
         }
     }
 
     @GetMapping("/announcementList")
-    public String announcementList(Model model){
+    public Result<Map<String, Object>> announcementList(HttpSession session) {
+        Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Announcement> list = announcementService.findPublished();
-        model.addAttribute("announcementList", list);
-        model.addAttribute("tab", "all");
-        return "student/announcementList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("announcementList", list);
+        map.put("tab", "all");
+        return Result.success(map);
     }
 
     @GetMapping("/courseAnnouncementList")
-    public String courseAnnouncementList(HttpSession session, Model model){
+    public Result<Map<String, Object>> courseAnnouncementList(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Course> myCourses = courseService.getSelectedCourseByStudentId(stu.getId());
-        List<Announcement> courseAnnouncements = new java.util.ArrayList<>();
+        List<Announcement> courseAnnouncements = new ArrayList<>();
         for (Course course : myCourses) {
             List<Announcement> anns = announcementService.findByCourseId(course.getId());
             courseAnnouncements.addAll(anns);
         }
-        model.addAttribute("announcementList", courseAnnouncements);
-        model.addAttribute("myCourses", myCourses);
-        model.addAttribute("tab", "course");
-        return "student/announcementList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("announcementList", courseAnnouncements);
+        map.put("myCourses", myCourses);
+        map.put("tab", "course");
+        return Result.success(map);
     }
 
     @GetMapping("/announcementDetail")
-    public String announcementDetail(Integer id, Model model){
-        model.addAttribute("announcement", announcementService.findById(id));
-        return "student/announcementDetail";
+    public Result<Map<String, Object>> announcementDetail(Integer id, HttpSession session) {
+        Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("announcement", announcementService.findById(id));
+        return Result.success(map);
     }
 
     @GetMapping("/gradeList")
-    public String gradeList(HttpSession session, Model model){
+    public Result<Map<String, Object>> gradeList(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Grade> gradeList = gradeService.findByStudentId(stu.getId());
-        List<Grade> publishedList = new java.util.ArrayList<>();
+        List<Grade> publishedList = new ArrayList<>();
         for (Grade g : gradeList) {
             if (g.getStatus() != null && g.getStatus() == 1) {
                 publishedList.add(g);
             }
         }
         Map<String, Object> gpaInfo = gradeService.calculateGPA(stu.getId());
-        model.addAttribute("gradeList", publishedList);
-        model.addAttribute("gpaInfo", gpaInfo);
-        model.addAttribute("allGrades", gradeList);
-        return "student/gradeList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("gradeList", publishedList);
+        map.put("gpaInfo", gpaInfo);
+        map.put("allGrades", gradeList);
+        return Result.success(map);
     }
 
     @GetMapping("/gradeHistory")
-    public String gradeHistory(HttpSession session, Model model){
+    public Result<Map<String, Object>> gradeHistory(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Grade> gradeList = gradeService.findByStudentId(stu.getId());
         Map<String, Object> gpaInfo = gradeService.calculateGPA(stu.getId());
-        model.addAttribute("gradeList", gradeList);
-        model.addAttribute("gpaInfo", gpaInfo);
-        return "student/gradeHistory";
+        Map<String, Object> map = new HashMap<>();
+        map.put("gradeList", gradeList);
+        map.put("gpaInfo", gpaInfo);
+        return Result.success(map);
     }
 
     @GetMapping("/exportGrade")
     public void exportGrade(HttpServletResponse response, HttpSession session) {
         try {
             Student stu = (Student) session.getAttribute("loginUser");
+            if (stu == null) {
+                response.setStatus(401);
+                return;
+            }
             List<Grade> gradeList = gradeService.findByStudentId(stu.getId());
-            List<Grade> publishedList = new java.util.ArrayList<>();
+            List<Grade> publishedList = new ArrayList<>();
             for (Grade g : gradeList) {
                 if (g.getStatus() != null && g.getStatus() == 1) {
                     publishedList.add(g);
@@ -262,52 +298,69 @@ public class StudentController {
     }
 
     @GetMapping("/toAppeal")
-    public String toAppeal(Integer gradeId, Model model){
+    public Result<Map<String, Object>> toAppeal(Integer gradeId, HttpSession session) {
+        Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Grade grade = gradeService.findById(gradeId);
-        model.addAttribute("grade", grade);
-        return "student/gradeAppeal";
+        Map<String, Object> map = new HashMap<>();
+        map.put("grade", grade);
+        return Result.success(map);
     }
 
     @PostMapping("/submitAppeal")
-    public String submitAppeal(Integer gradeId, String appealReason, HttpSession session){
+    public Result<Map<String, Object>> submitAppeal(Integer gradeId, String appealReason, HttpSession session) {
+        Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         if (appealReason != null && !appealReason.trim().isEmpty()) {
             gradeService.submitAppeal(gradeId, appealReason);
-            session.setAttribute("msg", "申诉已提交，请等待教师处理");
+            Map<String, Object> map = new HashMap<>();
+            map.put("msg", "申诉已提交，请等待教师处理");
+            return Result.success(map);
         } else {
-            session.setAttribute("msg", "申诉原因不能为空");
+            return Result.fail(400, "申诉原因不能为空");
         }
-        return "redirect:/student/gradeList";
     }
 
     @GetMapping("/myAttendance")
-    public String myAttendance(HttpSession session, Model model){
+    public Result<Map<String, Object>> myAttendance(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Attendance> attendanceList = attendanceService.findByStudentId(stu.getId());
         Map<String, Object> stats = attendanceService.getStudentStats(stu.getId());
-        model.addAttribute("attendanceList", attendanceList);
-        model.addAttribute("stats", stats);
-        return "student/attendanceList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("attendanceList", attendanceList);
+        map.put("stats", stats);
+        return Result.success(map);
     }
 
     @GetMapping("/attendanceStats")
-    public String attendanceStats(HttpSession session, Model model){
+    public Result<Map<String, Object>> attendanceStats(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Map<String, Object> stats = attendanceService.getStudentStats(stu.getId());
         List<Attendance> attendanceList = attendanceService.findByStudentId(stu.getId());
-        Map<Integer, List<Attendance>> byCourse = new java.util.LinkedHashMap<>();
+        Map<Integer, List<Attendance>> byCourse = new LinkedHashMap<>();
         for (Attendance a : attendanceList) {
             if (a.getCourseId() != null) {
-                byCourse.computeIfAbsent(a.getCourseId(), k -> new java.util.ArrayList<>()).add(a);
+                byCourse.computeIfAbsent(a.getCourseId(), k -> new ArrayList<>()).add(a);
             }
         }
-        Map<Integer, Map<String, Object>> courseStats = new java.util.LinkedHashMap<>();
+        Map<Integer, Map<String, Object>> courseStats = new LinkedHashMap<>();
         for (Map.Entry<Integer, List<Attendance>> entry : byCourse.entrySet()) {
             int total = entry.getValue().size();
             int absent = (int) entry.getValue().stream().filter(a -> a.getStatus() == 4).count();
             int late = (int) entry.getValue().stream().filter(a -> a.getStatus() == 2).count();
             int normal = (int) entry.getValue().stream().filter(a -> a.getStatus() == 1).count();
             double rate = total > 0 ? Math.round((total - absent) * 100.0 / total * 100.0) / 100.0 : 0;
-            Map<String, Object> cs = new java.util.HashMap<>();
+            Map<String, Object> cs = new HashMap<>();
             cs.put("courseName", entry.getValue().get(0).getCourseName());
             cs.put("total", total);
             cs.put("normal", normal);
@@ -316,77 +369,90 @@ public class StudentController {
             cs.put("rate", rate);
             courseStats.put(entry.getKey(), cs);
         }
-        model.addAttribute("stats", stats);
-        model.addAttribute("courseStats", courseStats);
-        model.addAttribute("attendanceList", attendanceList);
-        return "student/attendanceStats";
+        Map<String, Object> map = new HashMap<>();
+        map.put("stats", stats);
+        map.put("courseStats", courseStats);
+        map.put("attendanceList", attendanceList);
+        return Result.success(map);
     }
 
     @GetMapping("/myHomework")
-    public String myHomework(HttpSession session, Model model){
+    public Result<Map<String, Object>> myHomework(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
-        if(stu == null) return "redirect:/student/login";
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<Course> courseList = courseService.getSelectedCourseByStudentId(stu.getId());
-        model.addAttribute("courseList", courseList);
-        return "student/homeworkList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("courseList", courseList);
+        return Result.success(map);
     }
 
     @GetMapping("/homeworkByCourse")
-    public String homeworkByCourse(@RequestParam Integer courseId, Model model, HttpSession session){
+    public Result<Map<String, Object>> homeworkByCourse(@RequestParam Integer courseId, HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
-        if(stu == null) return "redirect:/student/login";
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Course course = courseService.findById(courseId);
         List<Homework> homeworkList = homeworkService.findByCourseId(courseId);
-        for(Homework hw : homeworkList){
+        for (Homework hw : homeworkList) {
             HomeworkSubmission sub = homeworkService.findSubmission(hw.getId(), stu.getId());
             hw.setDescription(sub != null ? (sub.getStatus() == 1 ? "已批改" : "已提交") : "未提交");
         }
-        model.addAttribute("course", course);
-        model.addAttribute("homeworkList", homeworkList);
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg", msg);
-            session.removeAttribute("msg");
-        }
-        return "student/homeworkByCourse";
+        Map<String, Object> map = new HashMap<>();
+        map.put("course", course);
+        map.put("homeworkList", homeworkList);
+        return Result.success(map);
     }
 
     @GetMapping("/homeworkDetail")
-    public String homeworkDetail(@RequestParam Integer homeworkId, Model model, HttpSession session){
+    public Result<Map<String, Object>> homeworkDetail(@RequestParam Integer homeworkId, HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Homework hw = homeworkService.findById(homeworkId);
         HomeworkSubmission sub = homeworkService.findSubmission(homeworkId, stu.getId());
-        model.addAttribute("homework", hw);
-        model.addAttribute("submission", sub);
-        return "student/homeworkDetail";
+        Map<String, Object> map = new HashMap<>();
+        map.put("homework", hw);
+        map.put("submission", sub);
+        return Result.success(map);
     }
 
     @GetMapping("/submitHomework")
-    public String submitHomework(@RequestParam Integer homeworkId, Model model, HttpSession session){
+    public Result<Map<String, Object>> submitHomework(@RequestParam Integer homeworkId, HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Homework hw = homeworkService.findById(homeworkId);
         HomeworkSubmission sub = homeworkService.findSubmission(homeworkId, stu.getId());
-        model.addAttribute("homework", hw);
-        model.addAttribute("submission", sub);
         boolean isOverdue = hw.getDeadline() != null && java.time.LocalDateTime.now().isAfter(hw.getDeadline());
-        model.addAttribute("isOverdue", isOverdue);
-        return "student/submitHomework";
+        Map<String, Object> map = new HashMap<>();
+        map.put("homework", hw);
+        map.put("submission", sub);
+        map.put("isOverdue", isOverdue);
+        return Result.success(map);
     }
 
     @PostMapping("/doSubmitHomework")
-    public String doSubmitHomework(@RequestParam Integer homeworkId,
+    public Result<Map<String, Object>> doSubmitHomework(@RequestParam Integer homeworkId,
                                     @RequestParam(required = false) String content,
                                     @RequestParam(required = false) MultipartFile file,
-                                    HttpSession session){
+                                    HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Homework hw = homeworkService.findById(homeworkId);
         String fileName = null;
         String filePath = null;
-        if(file != null && !file.isEmpty()){
+        if (file != null && !file.isEmpty()) {
             try {
                 String uploadDir = System.getProperty("user.dir") + "/uploads/submission/";
                 java.io.File dir = new java.io.File(uploadDir);
-                if(!dir.exists()) dir.mkdirs();
+                if (!dir.exists()) dir.mkdirs();
                 fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
                 java.io.File destFile = new java.io.File(uploadDir + fileName);
                 file.transferTo(destFile);
@@ -397,14 +463,15 @@ public class StudentController {
             }
         }
         HomeworkSubmission exist = homeworkService.findSubmission(homeworkId, stu.getId());
-        if(exist != null){
+        Map<String, Object> map = new HashMap<>();
+        if (exist != null) {
             exist.setContent(content);
-            if(fileName != null){
+            if (fileName != null) {
                 exist.setFileName(fileName);
                 exist.setFilePath(filePath);
             }
             homeworkService.resubmit(exist);
-            session.setAttribute("msg", "作业已重新提交");
+            map.put("msg", "作业已重新提交");
         } else {
             HomeworkSubmission sub = new HomeworkSubmission();
             sub.setHomeworkId(homeworkId);
@@ -413,18 +480,18 @@ public class StudentController {
             sub.setFileName(fileName);
             sub.setFilePath(filePath);
             homeworkService.submit(sub);
-            session.setAttribute("msg", "作业提交成功");
+            map.put("msg", "作业提交成功");
         }
-        return "redirect:/student/homeworkByCourse?courseId=" + hw.getCourseId();
+        return Result.success(map);
     }
 
     @GetMapping("/downloadHomework")
-    public void downloadHomework(@RequestParam Integer homeworkId, HttpServletResponse response){
+    public void downloadHomework(@RequestParam Integer homeworkId, HttpServletResponse response) {
         try {
             Homework hw = homeworkService.findById(homeworkId);
-            if(hw.getAttachmentPath() == null) return;
+            if (hw.getAttachmentPath() == null) return;
             java.io.File file = new java.io.File(System.getProperty("user.dir") + hw.getAttachmentPath());
-            if(!file.exists()) return;
+            if (!file.exists()) return;
             response.setContentType("application/octet-stream");
             response.setHeader("Content-Disposition", "attachment; filename=\"" + hw.getAttachmentName() + "\"");
             java.nio.file.Files.copy(file.toPath(), response.getOutputStream());
@@ -435,37 +502,50 @@ public class StudentController {
     }
 
     @GetMapping("/examScheduleList")
-    public String examScheduleList(HttpSession session, Model model){
+    public Result<Map<String, Object>> examScheduleList(HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
-        if(stu == null) return "redirect:/student/login";
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<ExamSchedule> examList = examScheduleService.findByStudentId(stu.getId());
-        model.addAttribute("examList", examList);
-        return "student/examScheduleList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("examList", examList);
+        return Result.success(map);
     }
 
     @GetMapping("/examScheduleByDate")
-    public String examScheduleByDate(@RequestParam(required = false) String examDate,
-                                      HttpSession session, Model model){
+    public Result<Map<String, Object>> examScheduleByDate(@RequestParam(required = false) String examDate,
+                                      HttpSession session) {
         Student stu = (Student) session.getAttribute("loginUser");
-        if(stu == null) return "redirect:/student/login";
+        if (stu == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         List<ExamSchedule> examList = examScheduleService.findByStudentId(stu.getId());
-        if(examDate != null && !examDate.trim().isEmpty()){
+        if (examDate != null && !examDate.trim().isEmpty()) {
             examList = examList.stream()
                 .filter(e -> examDate.equals(e.getExamDate()))
                 .collect(java.util.stream.Collectors.toList());
         }
-        model.addAttribute("examList", examList);
-        model.addAttribute("examDate", examDate);
-        return "student/examScheduleList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("examList", examList);
+        map.put("examDate", examDate);
+        return Result.success(map);
     }
 
     @GetMapping("/mySchedule")
-    public String mySchedule(@RequestParam(required = false) Integer week,
-                             HttpSession session, Model model){
+    public Result<Map<String, Object>> mySchedule(
+            @RequestParam(required = false) Integer week,
+            HttpSession session
+    ) {
+        // ===================== 1. 登录校验（旧Session方式，仅过渡） =====================
         Student stu = (Student) session.getAttribute("loginUser");
-        if(stu == null) return "redirect:/student/login";
+        // 前后端分离正式版：这里替换成从请求头获取JWT，解析userId
+        if (stu == null) {
+            // 返回错误码，前端跳登录页
+            return Result.fail(401, "未登录，请前往登录");
+        }
 
-        // 构造【节次编号 → 时间段】映射
+        // ===================== 2. 封装固定时间段映射 =====================
         Map<Integer, String> sectionTimeMap = new HashMap<>();
         sectionTimeMap.put(1, "08:00~08:45");
         sectionTimeMap.put(2, "08:55~09:40");
@@ -479,23 +559,24 @@ public class StudentController {
         sectionTimeMap.put(10, "19:55~20:40");
         sectionTimeMap.put(11, "20:50~21:35");
 
-        // 存入Model，传给Thymeleaf页面
-        model.addAttribute("sectionTimeMap", sectionTimeMap);
-        // 从Service获取课表网格数据
+        // ===================== 3. 调用业务Service查询数据 =====================
         Map<String, Object> gridData = scheduleService.getStudentScheduleGrid(stu.getId(), week);
-        model.addAttribute("scheduleMap", gridData.get("scheduleMap"));
-        model.addAttribute("validWeeks", gridData.get("validWeeks"));
-        model.addAttribute("currentWeek", gridData.get("currentWeek"));
-        model.addAttribute("autoSwitched", gridData.get("autoSwitched"));
-        model.addAttribute("hasSchedules", gridData.get("hasSchedules"));
-        model.addAttribute("weekScheduleCount", gridData.get("weekScheduleCount"));
-        model.addAttribute("maxWeek", 20);
-
-        // 同时获取已选课程列表（无排课时展示）
         List<Course> selectedCourses = courseService.getSelectedCourseByStudentId(stu.getId());
-        model.addAttribute("selectedCourses", selectedCourses);
 
-        return "student/schedule";
+        // ===================== 4. 把所有要传给前端的数据打包到一个Map =====================
+        Map<String, Object> resultData = new HashMap<>();
+        resultData.put("sectionTimeMap", sectionTimeMap);
+        resultData.put("scheduleMap", gridData.get("scheduleMap"));
+        resultData.put("validWeeks", gridData.get("validWeeks"));
+        resultData.put("currentWeek", gridData.get("currentWeek"));
+        resultData.put("autoSwitched", gridData.get("autoSwitched"));
+        resultData.put("hasSchedules", gridData.get("hasSchedules"));
+        resultData.put("weekScheduleCount", gridData.get("weekScheduleCount"));
+        resultData.put("maxWeek", 20);
+        resultData.put("selectedCourses", selectedCourses);
+
+        // ===================== 5. 返回统一Result格式JSON =====================
+        return Result.success(resultData);
     }
 
 }
