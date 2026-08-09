@@ -3,28 +3,31 @@ package com.itheima.swms_web.controller;
 import com.itheima.swms_web.entity.Course;
 import com.itheima.swms_web.entity.CourseFile;
 import com.itheima.swms_web.entity.Schedule;
-import com.itheima.swms_web.entity.Student;
 import com.itheima.swms_web.service.CourseFileService;
 import com.itheima.swms_web.service.CourseService;
 import com.itheima.swms_web.service.ScheduleService;
+import com.itheima.swms_web.util.JwtUtil;
+import com.itheima.swms_web.util.Result;
+
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-@Controller
-@RequestMapping("/student/study")
+@RestController
+@RequestMapping("/api/student/study")
 public class StudentCourseStudyController {
     @Resource
     private ScheduleService scheduleService;
@@ -34,63 +37,65 @@ public class StudentCourseStudyController {
     private CourseFileService fileService;
 
     /**
-     * 1. 个人课表页面
+     * 个人课表
      */
     @GetMapping("/timetable")
-    public String timetable(Model model, HttpSession session){
-        Student loginStu = (Student) session.getAttribute("loginUser");
-        if(loginStu == null){
-            return "redirect:/student/login";
+    public Result<Map<String, Object>> timetable(HttpServletRequest request) {
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        List<Schedule> scheduleList = scheduleService.getStudentSchedule(loginStu.getId());
-        model.addAttribute("scheduleList", scheduleList);
-        return "student/study/timetable";
+        List<Schedule> scheduleList = scheduleService.getStudentSchedule(userId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("scheduleList", scheduleList);
+        return Result.success(map);
     }
 
     /**
-     * 2. 课程详情页面（课程简介、教师、上课时间地点、资料列表）
+     * 课程详情（课程简介、教师、上课时间地点、资料列表）
      */
     @GetMapping("/courseDetail")
-    public String courseDetail(@RequestParam Integer courseId, Model model, HttpSession session){
-        Student loginStu = (Student) session.getAttribute("loginUser");
-        if(loginStu == null){
-            return "redirect:/student/login";
+    public Result<Map<String, Object>> courseDetail(@RequestParam Integer courseId, HttpServletRequest request) {
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        // 课程基础信息
         Course course = courseService.selectCourseById(courseId);
-        // 上课排课信息
         List<Schedule> scheduleList = scheduleService.getScheduleByCourseId(courseId);
-        // 课程资料列表
         List<CourseFile> fileList = fileService.getFileListByCourse(courseId);
-
-        model.addAttribute("course", course);
-        model.addAttribute("scheduleList", scheduleList);
-        model.addAttribute("fileList", fileList);
-        return "student/study/courseDetail";
+        Map<String, Object> map = new HashMap<>();
+        map.put("course", course);
+        map.put("scheduleList", scheduleList);
+        map.put("fileList", fileList);
+        return Result.success(map);
     }
 
     /**
-     * 3. 文件下载接口
+     * 文件下载
      */
     @GetMapping("/download")
-    public void download(@RequestParam Integer fileId, HttpServletResponse response) throws Exception{
+    public void download(@RequestParam Integer fileId, HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            response.setStatus(401);
+            return;
+        }
         CourseFile file = fileService.getFileById(fileId);
         File targetFile = new File(file.getSavePath());
-        if(!targetFile.exists()){
+        if (!targetFile.exists()) {
             response.getWriter().write("文件不存在！");
             return;
         }
-        // 设置下载头
         String fileName = URLEncoder.encode(file.getFileName(), StandardCharsets.UTF_8);
         response.setContentType("application/octet-stream");
         response.setHeader("Content-Disposition", "attachment;filename=" + fileName);
 
-        try(FileInputStream fis = new FileInputStream(targetFile);
-            OutputStream os = response.getOutputStream()){
-            byte[] buf = new byte[1024*4];
+        try (FileInputStream fis = new FileInputStream(targetFile);
+             OutputStream os = response.getOutputStream()) {
+            byte[] buf = new byte[1024 * 4];
             int len;
-            while((len = fis.read(buf)) != -1){
-                os.write(buf,0,len);
+            while ((len = fis.read(buf)) != -1) {
+                os.write(buf, 0, len);
             }
         }
     }

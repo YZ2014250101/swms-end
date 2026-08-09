@@ -1,5 +1,5 @@
 package com.itheima.swms_web.config;
-import com.itheima.swms_web.interceptor.LoginInterceptor;
+import com.itheima.swms_web.interceptor.JwtInterceptor;
 import com.itheima.swms_web.interceptor.VisitLogInterceptor;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Configuration;
@@ -17,15 +17,15 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(@NonNull InterceptorRegistry registry) {
-        // 登录拦截器
-        registry.addInterceptor(new LoginInterceptor())
-                .addPathPatterns("/student/**","/teacher/**","/admin/**")
+        // JWT拦截器：拦截所有/api/**接口，校验Authorization请求头中的token
+        registry.addInterceptor(new JwtInterceptor())
+                .addPathPatterns("/api/**")
                 .excludePathPatterns(
-                        "/student/login","/student/register",
-                        "/student/doLogin","/student/doRegister",
-                        "/teacher/login","/teacher/register",
-                        "/teacher/doLogin","/teacher/doRegister",
-                        "/admin/login","/admin/doLogin"
+                        // 健康检查、登录、注册、检查登录状态不需要token
+                        "/api/health",
+                        "/api/student/doLogin","/api/student/doRegister","/api/student/checkLogin",
+                        "/api/teacher/doLogin","/api/teacher/doRegister","/api/teacher/checkLogin",
+                        "/api/admin/doLogin","/api/admin/checkLogin"
                 );
 
         // 访问记录拦截器（拦截所有请求）

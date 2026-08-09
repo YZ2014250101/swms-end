@@ -20,17 +20,19 @@ import com.itheima.swms_web.service.AnnouncementCategoryService;
 import com.itheima.swms_web.service.GradeService;
 import com.itheima.swms_web.service.AttendanceService;
 import com.itheima.swms_web.service.HomeworkService;
+import com.itheima.swms_web.util.JwtUtil;
+import com.itheima.swms_web.util.Result;
 
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,10 +40,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
-@Controller
-@RequestMapping("/teacher")
+@RestController
+@RequestMapping("/api/teacher")
 public class TeacherController {
     @Resource
     private TeacherService teacherService;
@@ -65,73 +67,80 @@ public class TeacherController {
     private HomeworkService homeworkService;
 
 
-        // 教师个人信息页（仅教师可访问）
+        // 教师个人信息（仅教师可访问）
     @GetMapping("/myInfo")
-    public String myInfo(HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        model.addAttribute("teacher", teacher);
+    public Result<Map<String, Object>> myInfo(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        Teacher teacher = teacherService.findById(userId);
         // 添加当前学期信息
         Semester currentSemester = semesterService.findCurrent();
-        model.addAttribute("currentSemester", currentSemester);
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg");
-        }
-        return "teacher/myInfo";
-    }
-
-
-
-    
-    // 跳转新增页面
-    @GetMapping("/toAdd")
-    public String toAdd(HttpSession session, Model model){
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg"); // 使用后清除，防止一直显示
-        }
-        return "teacher/addStudent";
+        Map<String, Object> map = new HashMap<>();
+        map.put("teacher", teacher);
+        map.put("currentSemester", currentSemester);
+        return Result.success(map);
     }
 
     // 新增学生
     @PostMapping("/addStudent")
-    public String add(Student student, HttpSession session){
+    public Result<Map<String, Object>> add(Student student, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 根据学号查询学生，判断是否存在
         Student existStu = studentService.getByStudentId(student.getStudentId());
         if(existStu != null){
-            // 学号重复，存入提示信息
-            session.setAttribute("msg","该学号学生已存在！");
-            // 重定向回到新增页面
-            return "redirect:/teacher/toAdd";
+            return Result.fail(400, "该学号学生已存在！");
         }
         // 不存在则新增
         studentService.add(student);
-        return "redirect:/teacher/studentList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "添加成功");
+        return Result.success(map);
     }
 
-    // 跳转编辑页面（回显数据）
+    // 编辑回显学生数据
     @GetMapping("/toEdit")
-    public String toEdit(Integer id, Model model){
+    public Result<Map<String, Object>> toEdit(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Student stu = studentService.findById(id);
-        model.addAttribute("stu", stu);
-        return "teacher/editStudent";
+        Map<String, Object> map = new HashMap<>();
+        map.put("stu", stu);
+        return Result.success(map);
     }
 
     // 提交编辑更新
     @PostMapping("/update")
-    public String update(Student student){
+    public Result<Map<String, Object>> update(Student student, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         studentService.update(student);
-        return "redirect:/teacher/studentList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "更新成功");
+        return Result.success(map);
     }
 
     // 删除学生
     @GetMapping("/deleteStudent")
-    public String delete(@RequestParam Integer studentId,@RequestParam Integer courseId){
+    public Result<Map<String, Object>> delete(@RequestParam Integer studentId,@RequestParam Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         teacherService.deleteStudent(studentId,courseId);
         courseService.decSelectedNum(courseId);
-        return "redirect:/teacher/studentList?courseId="+courseId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "删除成功");
+        map.put("courseId", courseId);
+        return Result.success(map);
     }
 
 
@@ -140,47 +149,34 @@ public class TeacherController {
      * 同时传递当前学期信息，供页面显示成绩录入时间
      */
     @GetMapping("/myCourse")
-    public String myCourse(Model model, HttpSession session){
-        // key 和登录处保持一致：loginUser
-        Teacher loginTeacher = (Teacher) session.getAttribute("loginUser");
-        // 增加判空，防止直接访问报错
-        if(loginTeacher == null){
-            return "redirect:/teacher/login";
+    public Result<Map<String, Object>> myCourse(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        Integer teacherId = loginTeacher.getId();
-        List<Course> courseList = teacherService.getMyCourseList(teacherId);
-        model.addAttribute("courseList", courseList);
-        
+        List<Course> courseList = teacherService.getMyCourseList(userId);
         // 添加当前学期信息（包含成绩录入时间）
         Semester currentSemester = semesterService.findCurrent();
-        model.addAttribute("currentSemester", currentSemester);
-        
-        return "teacher/myCourse";
+        Map<String, Object> map = new HashMap<>();
+        map.put("courseList", courseList);
+        map.put("currentSemester", currentSemester);
+        return Result.success(map);
     }
 
     /**
      * 2. 根据课程id 查询选课学生名单
      */
     @GetMapping("/studentList")
-    public String studentList(@RequestParam Integer courseId, Model model, HttpSession session){
-        Teacher loginTeacher = (Teacher) session.getAttribute("loginUser");
-        if(loginTeacher == null){
-            return "redirect:/teacher/login";
+    public Result<Map<String, Object>> studentList(@RequestParam Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
         List<Student> studentList = teacherService.getStudentListByCourse(courseId);
-        model.addAttribute("studentList", studentList);
-        model.addAttribute("courseId", courseId);
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg", msg);
-            session.removeAttribute("msg");
-        }
-        String msgType = (String) session.getAttribute("msgType");
-        if(msgType != null){
-            model.addAttribute("msgType", msgType);
-            session.removeAttribute("msgType");
-        }
-        return "teacher/studentList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("studentList", studentList);
+        map.put("courseId", courseId);
+        return Result.success(map);
     }
 
     /**
@@ -188,23 +184,23 @@ public class TeacherController {
      * 根据学号查找已有学生，若不存在则提示错误
      */
     @PostMapping("/addStudentToCourse")
-    public String addStudentToCourse(@RequestParam Integer courseId,
-                                      @RequestParam String studentNo,
-                                      HttpSession session){
+    public Result<Map<String, Object>> addStudentToCourse(@RequestParam Integer courseId,
+                                                          @RequestParam String studentNo,
+                                                          HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 1. 根据学号查找学生
         Student student = studentService.getByStudentId(studentNo);
         if (student == null) {
-            session.setAttribute("msg", "您输入的信息有误或学生不存在");
-            session.setAttribute("msgType", "error");
-            return "redirect:/teacher/studentList?courseId=" + courseId;
+            return Result.fail(400, "您输入的信息有误或学生不存在");
         }
 
         // 2. 检查是否已经选了该课程
         StudentCourse exist = studentCourseMapper.findByStuAndCourse(student.getId(), courseId);
         if (exist != null) {
-            session.setAttribute("msg", "该学生已经在本课程名单中");
-            session.setAttribute("msgType", "error");
-            return "redirect:/teacher/studentList?courseId=" + courseId;
+            return Result.fail(400, "该学生已经在本课程名单中");
         }
 
         // 3. 插入选课记录
@@ -216,36 +212,27 @@ public class TeacherController {
         // 4. 课程选课人数+1
         courseService.incSelectedNum(courseId);
 
-        session.setAttribute("msg", "学生 " + student.getName() + " 添加成功");
-        session.setAttribute("msgType", "success");
-        return "redirect:/teacher/studentList?courseId=" + courseId;
-    }
-
-    // 修改密码页面
-    @GetMapping("/changePassword")
-    public String changePassword(Model model, HttpSession session){
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg",msg);
-            session.removeAttribute("msg");
-        }
-        return "teacher/changePassword";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "学生 " + student.getName() + " 添加成功");
+        return Result.success(map);
     }
 
     // 执行修改密码
     @PostMapping("/doChangePassword")
-    public String doChangePassword(String oldPassword, String newPassword, HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        int res = teacherService.changePassword(teacher.getId(), oldPassword, newPassword);
+    public Result<Map<String, Object>> doChangePassword(String oldPassword, String newPassword, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        int res = teacherService.changePassword(userId, oldPassword, newPassword);
         if(res == 1){
-            session.setAttribute("msg","密码修改成功");
-            return "redirect:/teacher/myInfo";
+            Map<String, Object> map = new HashMap<>();
+            map.put("msg", "密码修改成功");
+            return Result.success(map);
         }else if(res == 2){
-            model.addAttribute("msg","原密码错误");
-            return "teacher/changePassword";
+            return Result.fail(400, "原密码错误");
         }else{
-            model.addAttribute("msg","修改失败");
-            return "teacher/changePassword";
+            return Result.fail(400, "修改失败");
         }
     }
 
@@ -255,84 +242,82 @@ public class TeacherController {
      * 教师发布的公告列表
      */
     @GetMapping("/myAnnouncementList")
-    public String myAnnouncementList(HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
+    public Result<Map<String, Object>> myAnnouncementList(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 查询该教师发布的所有公告
-        model.addAttribute("announcementList", 
-            announcementService.findByPublisher(teacher.getId(), "teacher"));
-        return "teacher/myAnnouncementList";
-    }
-
-    /**
-     * 跳转新增课程公告页面
-     */
-    @GetMapping("/toAddAnnouncement")
-    public String toAddAnnouncement(HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        // 查询该教师授课的所有课程
-        List<Course> myCourses = teacherService.getMyCourseList(teacher.getId());
-        model.addAttribute("myCourses", myCourses);
-        model.addAttribute("categoryList", announcementCategoryService.findActive());
-        return "teacher/addAnnouncement";
+        Map<String, Object> map = new HashMap<>();
+        map.put("announcementList", announcementService.findByPublisher(userId, "teacher"));
+        return Result.success(map);
     }
 
     /**
      * 提交新增课程公告
      */
     @PostMapping("/addAnnouncement")
-    public String addAnnouncement(Announcement announcement, HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        announcement.setPublisherId(teacher.getId());
+    public Result<Map<String, Object>> addAnnouncement(Announcement announcement, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        announcement.setPublisherId(userId);
         announcement.setPublisherRole("teacher");
         // 教师发布的公告需要审核，状态设置为待审核
         announcement.setStatus(0);
         announcement.setIsTop(0);
         announcementService.add(announcement);
-        return "redirect:/teacher/myAnnouncementList";
-    }
-
-    /**
-     * 跳转编辑公告页面
-     */
-    @GetMapping("/toEditAnnouncement")
-    public String toEditAnnouncement(Integer id, HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        model.addAttribute("announcement", announcementService.findById(id));
-        model.addAttribute("categoryList", announcementCategoryService.findActive());
-        // 查询该教师授课的所有课程
-        List<Course> myCourses = teacherService.getMyCourseList(teacher.getId());
-        model.addAttribute("myCourses", myCourses);
-        return "teacher/editAnnouncement";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "公告发布成功，等待审核");
+        return Result.success(map);
     }
 
     /**
      * 提交编辑公告
      */
     @PostMapping("/updateAnnouncement")
-    public String updateAnnouncement(Announcement announcement, HttpSession session){
+    public Result<Map<String, Object>> updateAnnouncement(Announcement announcement, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 教师修改公告后重置为待审核状态
         announcement.setStatus(0);
         announcement.setIsTop(0);
         announcementService.update(announcement);
-        return "redirect:/teacher/myAnnouncementList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "公告修改成功");
+        return Result.success(map);
     }
 
     /**
      * 删除公告
      */
     @GetMapping("/deleteAnnouncement")
-    public String deleteAnnouncement(Integer id){
+    public Result<Map<String, Object>> deleteAnnouncement(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         announcementService.delete(id);
-        return "redirect:/teacher/myAnnouncementList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "删除成功");
+        return Result.success(map);
     }
 
     /**
      * 查看公告详情
      */
     @GetMapping("/announcementDetail")
-    public String announcementDetail(Integer id, Model model){
-        model.addAttribute("announcement", announcementService.findById(id));
-        return "teacher/announcementDetail";
+    public Result<Map<String, Object>> announcementDetail(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("announcement", announcementService.findById(id));
+        return Result.success(map);
     }
 
     // ==================== 选课学生管理接口 ====================
@@ -341,28 +326,38 @@ public class TeacherController {
      * 选课学生名单列表
      */
     @GetMapping("/studentListForGrade")
-    public String studentListForGrade(Integer courseId, Model model){
+    public Result<Map<String, Object>> studentListForGrade(Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 获取该课程的选课学生列表
         List<Student> studentList = teacherService.getStudentListByCourse(courseId);
         Course course = courseService.findById(courseId);
-        model.addAttribute("studentList", studentList);
-        model.addAttribute("course", course);
         // 检查成绩录入时间
-        model.addAttribute("currentSemester", semesterService.findCurrent());
-        return "teacher/studentListForGrade";
+        Map<String, Object> map = new HashMap<>();
+        map.put("studentList", studentList);
+        map.put("course", course);
+        map.put("currentSemester", semesterService.findCurrent());
+        return Result.success(map);
     }
 
     /**
      * 导出选课学生名单（CSV）
      */
     @GetMapping("/exportStudentList")
-    public void exportStudentList(Integer courseId, HttpServletResponse response) {
+    public void exportStudentList(Integer courseId, HttpServletResponse response, HttpServletRequest request) {
         try {
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            if (userId == null) {
+                response.setStatus(401);
+                return;
+            }
             List<Student> studentList = teacherService.getStudentListByCourse(courseId);
             Course course = courseService.findById(courseId);
-            
+
             response.setContentType("text/csv; charset=UTF-8");
-            response.setHeader("Content-Disposition", 
+            response.setHeader("Content-Disposition",
                 "attachment; filename=学生名单_" + course.getCourseName() + ".csv");
             response.getWriter().write('\ufeff');
             response.getWriter().write("序号,学号,姓名,专业\n");
@@ -386,10 +381,13 @@ public class TeacherController {
      *   - 开启某学期后，教师只能录入课程编号（YY{1|2}XXX）匹配该学期的课程成绩
      */
     @GetMapping("/gradeInput")
-    public String gradeInput(Integer courseId, HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
+    public Result<Map<String, Object>> gradeInput(Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 获取该教师该课程的所有学生成绩记录
-        List<Grade> gradeList = gradeService.findByCourseAndTeacher(courseId, teacher.getId());
+        List<Grade> gradeList = gradeService.findByCourseAndTeacher(courseId, userId);
         // 获取该课程的选课学生列表
         List<Student> studentList = teacherService.getStudentListByCourse(courseId);
         Course course = courseService.findById(courseId);
@@ -409,13 +407,14 @@ public class TeacherController {
             gradeInputAllowed = true;
         }
 
-        model.addAttribute("gradeList", gradeList);
-        model.addAttribute("studentList", studentList);
-        model.addAttribute("course", course);
-        model.addAttribute("currentSemester", semesterService.findCurrent());
-        model.addAttribute("gradeInputAllowed", gradeInputAllowed);
-        model.addAttribute("gradeInputMsg", gradeInputMsg);
-        return "teacher/gradeInput";
+        Map<String, Object> map = new HashMap<>();
+        map.put("gradeList", gradeList);
+        map.put("studentList", studentList);
+        map.put("course", course);
+        map.put("currentSemester", semesterService.findCurrent());
+        map.put("gradeInputAllowed", gradeInputAllowed);
+        map.put("gradeInputMsg", gradeInputMsg);
+        return Result.success(map);
     }
 
     /**
@@ -485,13 +484,16 @@ public class TeacherController {
      * 受成绩录入开关控制：未开启或课程不属于已开启学期时拒绝保存
      */
     @PostMapping("/saveGrade")
-    public String saveGrade(Grade grade, HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
+    public Result<Map<String, Object>> saveGrade(Grade grade, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 成绩录入开关校验：未开启或课程不属于已开启学期时拒绝保存
         if (!isGradeInputAllowedForCourse(grade.getCourseId())) {
-            return "redirect:/teacher/gradeInput?courseId=" + grade.getCourseId();
+            return Result.fail(400, "当前不允许录入该课程成绩");
         }
-        grade.setTeacherId(teacher.getId());
+        grade.setTeacherId(userId);
         Grade existing = gradeService.findByStudentAndCourse(grade.getStudentId(), grade.getCourseId());
         if (existing != null) {
             // 已存在则更新
@@ -501,7 +503,9 @@ public class TeacherController {
             // 不存在则新增
             gradeService.add(grade);
         }
-        return "redirect:/teacher/gradeInput?courseId=" + grade.getCourseId();
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "成绩保存成功");
+        return Result.success(map);
     }
 
     /**
@@ -509,25 +513,28 @@ public class TeacherController {
      * 受成绩录入开关控制：未开启或课程不属于已开启学期时拒绝保存
      */
     @PostMapping("/batchSaveGrade")
-    public String batchSaveGrade(@RequestParam("studentIds") List<Integer> studentIds,
-                                 @RequestParam("courseId") Integer courseId,
-                                 @RequestParam(value = "dailyScores", required = false) List<Double> dailyScores,
-                                 @RequestParam(value = "finalScores", required = false) List<Double> finalScores,
-                                 HttpSession session){
+    public Result<Map<String, Object>> batchSaveGrade(@RequestParam("studentIds") List<Integer> studentIds,
+                                                     @RequestParam("courseId") Integer courseId,
+                                                     @RequestParam(value = "dailyScores", required = false) List<Double> dailyScores,
+                                                     @RequestParam(value = "finalScores", required = false) List<Double> finalScores,
+                                                     HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 成绩录入开关校验
         if (!isGradeInputAllowedForCourse(courseId)) {
-            return "redirect:/teacher/gradeInput?courseId=" + courseId;
+            return Result.fail(400, "当前不允许录入该课程成绩");
         }
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
         // 遍历保存每个学生的成绩
         for (int i = 0; i < studentIds.size(); i++) {
             Grade grade = new Grade();
             grade.setStudentId(studentIds.get(i));
             grade.setCourseId(courseId);
-            grade.setTeacherId(teacher.getId());
+            grade.setTeacherId(userId);
             grade.setDailyScore(dailyScores != null && i < dailyScores.size() ? dailyScores.get(i) : null);
             grade.setFinalScore(finalScores != null && i < finalScores.size() ? finalScores.get(i) : null);
-            
+
             Grade existing = gradeService.findByStudentAndCourse(grade.getStudentId(), courseId);
             if (existing != null) {
                 grade.setId(existing.getId());
@@ -536,41 +543,61 @@ public class TeacherController {
                 gradeService.add(grade);
             }
         }
-        return "redirect:/teacher/gradeInput?courseId=" + courseId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "批量保存成功");
+        return Result.success(map);
     }
 
     /**
      * 发布成绩（审核通过）
      */
     @GetMapping("/publishGrade")
-    public String publishGrade(Integer id){
+    public Result<Map<String, Object>> publishGrade(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         gradeService.publish(id);
         Grade grade = gradeService.findById(id);
-        return "redirect:/teacher/gradeInput?courseId=" + grade.getCourseId();
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "成绩已发布");
+        map.put("grade", grade);
+        return Result.success(map);
     }
 
     /**
      * 批量发布成绩
      */
     @PostMapping("/batchPublishGrade")
-    public String batchPublishGrade(@RequestParam("ids") List<Integer> ids, 
-                                     @RequestParam(value = "courseId", required = false) Integer courseId){
-        gradeService.publishBatch(ids);
-        if (courseId != null) {
-            return "redirect:/teacher/gradeInput?courseId=" + courseId;
+    public Result<Map<String, Object>> batchPublishGrade(@RequestParam("ids") List<Integer> ids,
+                                                         @RequestParam(value = "courseId", required = false) Integer courseId,
+                                                         HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
         }
-        return "redirect:/teacher/gradeReviewList";
+        gradeService.publishBatch(ids);
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "批量发布成功");
+        return Result.success(map);
     }
 
     /**
      * 删除成绩
      */
     @GetMapping("/deleteGrade")
-    public String deleteGrade(Integer id){
+    public Result<Map<String, Object>> deleteGrade(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Grade grade = gradeService.findById(id);
         Integer courseId = grade != null ? grade.getCourseId() : null;
         gradeService.delete(id);
-        return "redirect:/teacher/gradeInput?courseId=" + courseId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "删除成功");
+        map.put("courseId", courseId);
+        return Result.success(map);
     }
 
     // ==================== 成绩导入导出接口 ====================
@@ -579,14 +606,18 @@ public class TeacherController {
      * 导出成绩为CSV
      */
     @GetMapping("/exportGrade")
-    public void exportGrade(Integer courseId, HttpServletResponse response, HttpSession session) {
+    public void exportGrade(Integer courseId, HttpServletResponse response, HttpServletRequest request) {
         try {
-            Teacher teacher = (Teacher) session.getAttribute("loginUser");
-            List<Grade> gradeList = gradeService.findByCourseAndTeacher(courseId, teacher.getId());
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            if (userId == null) {
+                response.setStatus(401);
+                return;
+            }
+            List<Grade> gradeList = gradeService.findByCourseAndTeacher(courseId, userId);
             Course course = courseService.findById(courseId);
-            
+
             response.setContentType("text/csv; charset=UTF-8");
-            response.setHeader("Content-Disposition", 
+            response.setHeader("Content-Disposition",
                 "attachment; filename=成绩_" + course.getCourseName() + ".csv");
             response.getWriter().write('\ufeff');
             response.getWriter().write("序号,学号,姓名,平时成绩,期末成绩,综合成绩,状态\n");
@@ -616,21 +647,16 @@ public class TeacherController {
     }
 
     /**
-     * 跳转到成绩导入页面
-     */
-    @GetMapping("/toImportGrade")
-    public String toImportGrade(Integer courseId, Model model){
-        Course course = courseService.findById(courseId);
-        model.addAttribute("course", course);
-        return "teacher/importGrade";
-    }
-
-    /**
      * 下载成绩导入模板
      */
     @GetMapping("/downloadGradeTemplate")
-    public void downloadGradeTemplate(HttpServletResponse response) {
+    public void downloadGradeTemplate(HttpServletResponse response, HttpServletRequest request) {
         try {
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            if (userId == null) {
+                response.setStatus(401);
+                return;
+            }
             response.setContentType("text/csv; charset=UTF-8");
             response.setHeader("Content-Disposition", "attachment; filename=成绩导入模板.csv");
             response.getWriter().write('\ufeff');
@@ -647,14 +673,18 @@ public class TeacherController {
      * 处理成绩批量导入
      */
     @PostMapping("/importGrade")
-    public String importGrade(@RequestParam("file") MultipartFile file,
-                              @RequestParam("courseId") Integer courseId,
-                              HttpSession session) {
+    public Result<Map<String, Object>> importGrade(@RequestParam("file") MultipartFile file,
+                                                  @RequestParam("courseId") Integer courseId,
+                                                  HttpServletRequest request) {
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         try {
-            Teacher teacher = (Teacher) session.getAttribute("loginUser");
+            Teacher teacher = teacherService.findById(userId);
             List<Student> studentList = teacherService.getStudentListByCourse(courseId);
             List<Grade> gradeList = new ArrayList<>();
-            
+
             // 跳过BOM和标题行
             BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
@@ -662,15 +692,15 @@ public class TeacherController {
             if (line != null && line.startsWith("\ufeff")) {
                 line = line.substring(1);
             }
-            
+
             int successCount = 0;
             int failCount = 0;
-            
+
             while ((line = reader.readLine()) != null) {
                 if (line.trim().isEmpty()) continue;
                 String[] parts = line.split(",");
                 if (parts.length < 3) continue;
-                
+
                 String studentNo = parts[0].trim();
                 Double dailyScore = null;
                 Double finalScore = null;
@@ -684,7 +714,7 @@ public class TeacherController {
                 } catch (NumberFormatException e) {
                     // 期末成绩为空或格式错误
                 }
-                
+
                 // 查找学号对应的学生
                 Student student = null;
                 for (Student s : studentList) {
@@ -693,7 +723,7 @@ public class TeacherController {
                         break;
                     }
                 }
-                
+
                 if (student != null) {
                     Grade grade = new Grade();
                     grade.setStudentId(student.getId());
@@ -710,96 +740,124 @@ public class TeacherController {
                 }
             }
             reader.close();
-            
+
+            Map<String, Object> map = new HashMap<>();
             if (!gradeList.isEmpty()) {
                 gradeService.batchImport(gradeList);
-                session.setAttribute("msg", "导入成功" + successCount + "条，失败" + failCount + "条");
+                map.put("msg", "导入成功" + successCount + "条，失败" + failCount + "条");
+                return Result.success(map);
             } else {
-                session.setAttribute("msg", "导入失败，没有有效的学生数据");
+                return Result.fail(400, "导入失败，没有有效的学生数据");
             }
         } catch (Exception e) {
             e.printStackTrace();
-            session.setAttribute("msg", "导入失败：" + e.getMessage());
+            return Result.fail(400, "导入失败：" + e.getMessage());
         }
-        return "redirect:/teacher/gradeInput?courseId=" + courseId;
     }
 
     // ==================== 成绩审核和申诉接口 ====================
 
     /**
-     * 成绩审核页面
+     * 成绩审核列表
      */
     @GetMapping("/gradeReviewList")
-    public String gradeReviewList(HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
+    public Result<Map<String, Object>> gradeReviewList(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         // 查询该教师待审核的成绩
-        List<Grade> allGrades = gradeService.findByTeacherId(teacher.getId());
-        List<Grade> pendingList = new java.util.ArrayList<>();
+        List<Grade> allGrades = gradeService.findByTeacherId(userId);
+        List<Grade> pendingList = new ArrayList<>();
         for (Grade g : allGrades) {
             if (g.getStatus() != null && g.getStatus() == 0) {
                 pendingList.add(g);
             }
         }
-        model.addAttribute("gradeList", pendingList);
-        return "teacher/gradeReviewList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("gradeList", pendingList);
+        return Result.success(map);
     }
 
     /**
-     * 申诉处理页面
+     * 申诉列表
      */
     @GetMapping("/appealList")
-    public String appealList(Model model){
-        model.addAttribute("gradeList", gradeService.findAppealPending());
-        return "teacher/appealList";
+    public Result<Map<String, Object>> appealList(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("gradeList", gradeService.findAppealPending());
+        return Result.success(map);
     }
 
     /**
      * 处理申诉
      */
     @PostMapping("/handleAppeal")
-    public String handleAppeal(Integer id, Integer appealStatus, String appealReason){
+    public Result<Map<String, Object>> handleAppeal(Integer id, Integer appealStatus, String appealReason, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         gradeService.handleAppeal(id, appealStatus, appealReason);
-        return "redirect:/teacher/appealList";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "申诉处理成功");
+        return Result.success(map);
     }
 
     /**
      * 驳回成绩
      */
     @GetMapping("/rejectGrade")
-    public String rejectGrade(Integer id, String rejectReason, HttpSession session){
+    public Result<Map<String, Object>> rejectGrade(Integer id, String rejectReason, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Grade grade = gradeService.findById(id);
         Integer courseId = grade != null ? grade.getCourseId() : null;
         gradeService.reject(id, rejectReason);
-        session.setAttribute("msg", "成绩已驳回");
-        if (courseId != null) {
-            return "redirect:/teacher/gradeReviewList";
-        }
-        return "redirect:/teacher/gradeManagement";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "成绩已驳回");
+        map.put("courseId", courseId);
+        return Result.success(map);
     }
 
     // ==================== 成绩统计分析接口 ====================
 
     /**
-     * 成绩统计页面
+     * 成绩统计
      */
     @GetMapping("/gradeStats")
-    public String gradeStats(Integer courseId, Model model){
+    public Result<Map<String, Object>> gradeStats(Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Course course = courseService.findById(courseId);
         Map<String, Object> stats = gradeService.getCourseStats(courseId);
-        model.addAttribute("course", course);
-        model.addAttribute("stats", stats);
-        return "teacher/gradeStats";
+        Map<String, Object> map = new HashMap<>();
+        map.put("course", course);
+        map.put("stats", stats);
+        return Result.success(map);
     }
 
     /**
      * 成绩管理主页（选择课程）
      */
     @GetMapping("/gradeManagement")
-    public String gradeManagement(HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        List<Course> courseList = teacherService.getMyCourseList(teacher.getId());
-        model.addAttribute("courseList", courseList);
-        return "teacher/gradeManagement";
+    public Result<Map<String, Object>> gradeManagement(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        List<Course> courseList = teacherService.getMyCourseList(userId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("courseList", courseList);
+        return Result.success(map);
     }
 
     // ==================== 考勤管理接口 ====================
@@ -808,134 +866,176 @@ public class TeacherController {
      * 考勤管理主页（选择课程）
      */
     @GetMapping("/attendanceManagement")
-    public String attendanceManagement(HttpSession session, Model model){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        List<Course> courseList = teacherService.getMyCourseList(teacher.getId());
-        model.addAttribute("courseList", courseList);
-        return "teacher/attendanceManagement";
+    public Result<Map<String, Object>> attendanceManagement(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        List<Course> courseList = teacherService.getMyCourseList(userId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("courseList", courseList);
+        return Result.success(map);
     }
 
     /**
-     * 课堂考勤页面（选择日期进行考勤登记）
+     * 课堂考勤（选择日期进行考勤登记）
      */
     @GetMapping("/attendanceCheck")
-    public String attendanceCheck(Integer courseId, HttpSession session, Model model){
+    public Result<Map<String, Object>> attendanceCheck(Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Course course = courseService.findById(courseId);
         List<Student> studentList = teacherService.getStudentListByCourse(courseId);
-        List<Attendance> todayList = attendanceService.findByCourseAndDate(courseId, 
+        List<Attendance> todayList = attendanceService.findByCourseAndDate(courseId,
             java.time.LocalDate.now().toString());
         Map<String, Object> stats = attendanceService.getCourseStats(courseId);
-        model.addAttribute("hours", course.getHours());
-        model.addAttribute("course", course);
-        model.addAttribute("studentList", studentList);
-        model.addAttribute("todayList", todayList);
-        model.addAttribute("stats", stats);
-        model.addAttribute("todayDate", java.time.LocalDate.now().toString());
-        return "teacher/attendanceCheck";
+        Map<String, Object> map = new HashMap<>();
+        map.put("hours", course.getHours());
+        map.put("course", course);
+        map.put("studentList", studentList);
+        map.put("todayList", todayList);
+        map.put("stats", stats);
+        map.put("todayDate", java.time.LocalDate.now().toString());
+        return Result.success(map);
     }
 
     /**
      * 保存单条考勤记录
      */
     @PostMapping("/saveAttendance")
-    public String saveAttendance(Attendance attendance, HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        attendance.setTeacherId(teacher.getId());
+    public Result<Map<String, Object>> saveAttendance(Attendance attendance, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        attendance.setTeacherId(userId);
         if (attendance.getId() != null) {
             attendanceService.update(attendance);
         } else {
             attendanceService.add(attendance);
         }
-        return "redirect:/teacher/attendanceCheck?courseId=" + attendance.getCourseId();
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "考勤保存成功");
+        return Result.success(map);
     }
 
     /**
      * 批量保存考勤
      */
     @PostMapping("/batchSaveAttendance")
-    public String batchSaveAttendance(@RequestParam("studentIds") List<Integer> studentIds,
-                                       @RequestParam("courseId") Integer courseId,
-                                       @RequestParam("attendanceDate") String attendanceDate,
-                                       @RequestParam(value = "statuses", required = false) List<Integer> statuses,
-                                       HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        List<Attendance> list = new java.util.ArrayList<>();
+    public Result<Map<String, Object>> batchSaveAttendance(@RequestParam("studentIds") List<Integer> studentIds,
+                                                           @RequestParam("courseId") Integer courseId,
+                                                           @RequestParam("attendanceDate") String attendanceDate,
+                                                           @RequestParam(value = "statuses", required = false) List<Integer> statuses,
+                                                           HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        List<Attendance> list = new ArrayList<>();
         for (int i = 0; i < studentIds.size(); i++) {
             Attendance att = new Attendance();
             att.setStudentId(studentIds.get(i));
             att.setCourseId(courseId);
-            att.setTeacherId(teacher.getId());
+            att.setTeacherId(userId);
             att.setAttendanceDate(java.time.LocalDate.parse(attendanceDate));
             att.setTimeSection("第1-2节");
             att.setStatus(statuses != null && i < statuses.size() ? statuses.get(i) : 1);
             list.add(att);
         }
         attendanceService.batchAdd(list);
-        return "redirect:/teacher/attendanceCheck?courseId=" + courseId + "&attendanceDate=" + attendanceDate;
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "批量保存成功");
+        return Result.success(map);
     }
 
     /**
-     * 修改考勤记录
+     * 编辑考勤记录回显
      */
     @GetMapping("/editAttendance")
-    public String editAttendance(Integer id, Model model){
-        model.addAttribute("attendance", attendanceService.findById(id));
-        return "teacher/editAttendance";
+    public Result<Map<String, Object>> editAttendance(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        Map<String, Object> map = new HashMap<>();
+        map.put("attendance", attendanceService.findById(id));
+        return Result.success(map);
     }
 
     /**
      * 提交修改
      */
     @PostMapping("/updateAttendance")
-    public String updateAttendance(Attendance attendance){
+    public Result<Map<String, Object>> updateAttendance(Attendance attendance, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Attendance existing = attendanceService.findById(attendance.getId());
         Integer courseId = existing != null ? existing.getCourseId() : null;
         attendanceService.update(attendance);
-        if (courseId != null) {
-            return "redirect:/teacher/attendanceCheck?courseId=" + courseId;
-        }
-        return "redirect:/teacher/attendanceManagement";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "更新成功");
+        map.put("courseId", courseId);
+        return Result.success(map);
     }
 
     /**
      * 删除考勤记录
      */
     @GetMapping("/deleteAttendance")
-    public String deleteAttendance(Integer id){
+    public Result<Map<String, Object>> deleteAttendance(Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Attendance att = attendanceService.findById(id);
         Integer courseId = att != null ? att.getCourseId() : null;
         attendanceService.delete(id);
-        if (courseId != null) {
-            return "redirect:/teacher/attendanceCheck?courseId=" + courseId;
-        }
-        return "redirect:/teacher/attendanceManagement";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "删除成功");
+        map.put("courseId", courseId);
+        return Result.success(map);
     }
 
     /**
-     * 考勤报表页面（班级考勤统计）
+     * 考勤报表（班级考勤统计）
      */
     @GetMapping("/attendanceStats")
-    public String attendanceStats(Integer courseId, Model model){
+    public Result<Map<String, Object>> attendanceStats(Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Course course = courseService.findById(courseId);
         List<Attendance> attendanceList = attendanceService.findByCourseId(courseId);
         Map<String, Object> stats = attendanceService.getCourseStats(courseId);
-        model.addAttribute("course", course);
-        model.addAttribute("attendanceList", attendanceList);
-        model.addAttribute("stats", stats);
-        return "teacher/attendanceStats";
+        Map<String, Object> map = new HashMap<>();
+        map.put("course", course);
+        map.put("attendanceList", attendanceList);
+        map.put("stats", stats);
+        return Result.success(map);
     }
 
     /**
      * 导出考勤报表
      */
     @GetMapping("/exportAttendance")
-    public void exportAttendance(Integer courseId, HttpServletResponse response) {
+    public void exportAttendance(Integer courseId, HttpServletResponse response, HttpServletRequest request) {
         try {
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            if (userId == null) {
+                response.setStatus(401);
+                return;
+            }
             Course course = courseService.findById(courseId);
             List<Attendance> attendanceList = attendanceService.findByCourseId(courseId);
-            
+
             response.setContentType("text/csv; charset=UTF-8");
-            response.setHeader("Content-Disposition", 
+            response.setHeader("Content-Disposition",
                 "attachment; filename=考勤报表_" + course.getCourseName() + ".csv");
             response.getWriter().write('\ufeff');
             response.getWriter().write("序号,日期,学生学号,学生姓名,状态,备注\n");
@@ -958,55 +1058,49 @@ public class TeacherController {
     // ==================== 作业管理 ====================
 
     /**
-     * 作业管理列表页（先选课程）
+     * 作业管理列表（先选课程）
      */
     @GetMapping("/homeworkManagement")
-    public String homeworkManagement(Model model, HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        if(teacher == null) return "redirect:/teacher/login";
-        List<Course> courseList = teacherService.getMyCourseList(teacher.getId());
-        model.addAttribute("courseList", courseList);
-        return "teacher/homeworkManagement";
+    public Result<Map<String, Object>> homeworkManagement(HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        List<Course> courseList = teacherService.getMyCourseList(userId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("courseList", courseList);
+        return Result.success(map);
     }
 
     /**
      * 某课程的作业列表
      */
     @GetMapping("/homeworkList")
-    public String homeworkList(@RequestParam Integer courseId, Model model, HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        if(teacher == null) return "redirect:/teacher/login";
+    public Result<Map<String, Object>> homeworkList(@RequestParam Integer courseId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Course course = courseService.findById(courseId);
         List<Homework> homeworkList = homeworkService.findByCourseId(courseId);
-        model.addAttribute("course", course);
-        model.addAttribute("homeworkList", homeworkList);
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg", msg);
-            session.removeAttribute("msg");
-        }
-        return "teacher/homeworkList";
-    }
-
-    /**
-     * 发布作业页面
-     */
-    @GetMapping("/addHomework")
-    public String addHomework(@RequestParam Integer courseId, Model model){
-        Course course = courseService.findById(courseId);
-        model.addAttribute("course", course);
-        return "teacher/addHomework";
+        Map<String, Object> map = new HashMap<>();
+        map.put("course", course);
+        map.put("homeworkList", homeworkList);
+        return Result.success(map);
     }
 
     /**
      * 保存发布作业
      */
     @PostMapping("/saveHomework")
-    public String saveHomework(Homework homework,
-                                @RequestParam(required = false) MultipartFile attachment,
-                                HttpSession session){
-        Teacher teacher = (Teacher) session.getAttribute("loginUser");
-        homework.setTeacherId(teacher.getId());
+    public Result<Map<String, Object>> saveHomework(Homework homework,
+                                                    @RequestParam(required = false) MultipartFile attachment,
+                                                    HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
+        homework.setTeacherId(userId);
         // 处理附件上传
         if(attachment != null && !attachment.isEmpty()){
             try {
@@ -1023,28 +1117,22 @@ public class TeacherController {
             }
         }
         homeworkService.add(homework);
-        session.setAttribute("msg", "作业发布成功");
-        return "redirect:/teacher/homeworkList?courseId=" + homework.getCourseId();
-    }
-
-    /**
-     * 编辑作业页面
-     */
-    @GetMapping("/editHomework")
-    public String editHomework(@RequestParam Integer id, Model model){
-        Homework hw = homeworkService.findById(id);
-        model.addAttribute("homework", hw);
-        model.addAttribute("course", courseService.findById(hw.getCourseId()));
-        return "teacher/editHomework";
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "作业发布成功");
+        return Result.success(map);
     }
 
     /**
      * 更新作业
      */
     @PostMapping("/updateHomework")
-    public String updateHomework(Homework homework,
-                                  @RequestParam(required = false) MultipartFile attachment,
-                                  HttpSession session){
+    public Result<Map<String, Object>> updateHomework(Homework homework,
+                                                      @RequestParam(required = false) MultipartFile attachment,
+                                                      HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Homework existing = homeworkService.findById(homework.getId());
         if(attachment != null && !attachment.isEmpty()){
             try {
@@ -1064,27 +1152,38 @@ public class TeacherController {
             homework.setAttachmentPath(existing.getAttachmentPath());
         }
         homeworkService.update(homework);
-        session.setAttribute("msg", "作业修改成功");
-        return "redirect:/teacher/homeworkList?courseId=" + homework.getCourseId();
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "作业修改成功");
+        return Result.success(map);
     }
 
     /**
      * 删除作业
      */
     @GetMapping("/deleteHomework")
-    public String deleteHomework(@RequestParam Integer id, HttpSession session){
+    public Result<Map<String, Object>> deleteHomework(@RequestParam Integer id, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Homework hw = homeworkService.findById(id);
         homeworkService.delete(id);
-        session.setAttribute("msg", "作业已删除");
-        return "redirect:/teacher/homeworkList?courseId=" + hw.getCourseId();
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "作业已删除");
+        return Result.success(map);
     }
 
     /**
      * 下载作业附件
      */
     @GetMapping("/downloadHomeworkAttachment")
-    public void downloadHomeworkAttachment(@RequestParam Integer id, HttpServletResponse response){
+    public void downloadHomeworkAttachment(@RequestParam Integer id, HttpServletResponse response, HttpServletRequest request){
         try {
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            if (userId == null) {
+                response.setStatus(401);
+                return;
+            }
             Homework hw = homeworkService.findById(id);
             if(hw.getAttachmentPath() == null) return;
             java.io.File file = new java.io.File(System.getProperty("user.dir") + hw.getAttachmentPath());
@@ -1102,55 +1201,54 @@ public class TeacherController {
      * 查看学生作业提交情况
      */
     @GetMapping("/homeworkSubmissions")
-    public String homeworkSubmissions(@RequestParam Integer homeworkId, Model model, HttpSession session){
+    public Result<Map<String, Object>> homeworkSubmissions(@RequestParam Integer homeworkId, HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         Homework hw = homeworkService.findById(homeworkId);
         List<HomeworkSubmission> submissions = homeworkService.findSubmissionsByHomeworkId(homeworkId);
         List<Map<String, Object>> unsubmitted = homeworkService.findUnsubmittedStudents(homeworkId);
         Course course = courseService.findById(hw.getCourseId());
-        model.addAttribute("homework", hw);
-        model.addAttribute("course", course);
-        model.addAttribute("submissions", submissions);
-        model.addAttribute("unsubmitted", unsubmitted);
-        String msg = (String) session.getAttribute("msg");
-        if(msg != null){
-            model.addAttribute("msg", msg);
-            session.removeAttribute("msg");
-        }
-        return "teacher/homeworkSubmissions";
-    }
-
-    /**
-     * 批改作业页面
-     */
-    @GetMapping("/gradeHomework")
-    public String gradeHomework(@RequestParam Integer submissionId, Model model){
-        HomeworkSubmission submission = homeworkService.findSubmissionById(submissionId);
-        Homework hw = homeworkService.findById(submission.getHomeworkId());
-        model.addAttribute("submission", submission);
-        model.addAttribute("homework", hw);
-        return "teacher/gradeHomework";
+        Map<String, Object> map = new HashMap<>();
+        map.put("homework", hw);
+        map.put("course", course);
+        map.put("submissions", submissions);
+        map.put("unsubmitted", unsubmitted);
+        return Result.success(map);
     }
 
     /**
      * 保存作业批改结果
      */
     @PostMapping("/saveHomeworkGrade")
-    public String saveHomeworkGrade(@RequestParam Integer submissionId,
-                             @RequestParam Integer score,
-                             @RequestParam String comment,
-                             HttpSession session){
+    public Result<Map<String, Object>> saveHomeworkGrade(@RequestParam Integer submissionId,
+                                                         @RequestParam Integer score,
+                                                         @RequestParam String comment,
+                                                         HttpServletRequest request){
+        Integer userId = JwtUtil.getCurrentUserId(request);
+        if (userId == null) {
+            return Result.fail(401, "未登录，请前往登录");
+        }
         homeworkService.grade(submissionId, score, comment);
         HomeworkSubmission sub = homeworkService.findSubmissionById(submissionId);
-        session.setAttribute("msg", "批改完成");
-        return "redirect:/teacher/homeworkSubmissions?homeworkId=" + sub.getHomeworkId();
+        Map<String, Object> map = new HashMap<>();
+        map.put("msg", "批改完成");
+        map.put("homeworkId", sub.getHomeworkId());
+        return Result.success(map);
     }
 
     /**
      * 下载学生提交的作业文件
      */
     @GetMapping("/downloadSubmission")
-    public void downloadSubmission(@RequestParam Integer submissionId, HttpServletResponse response){
+    public void downloadSubmission(@RequestParam Integer submissionId, HttpServletResponse response, HttpServletRequest request){
         try {
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            if (userId == null) {
+                response.setStatus(401);
+                return;
+            }
             HomeworkSubmission sub = homeworkService.findSubmissionById(submissionId);
             if(sub.getFilePath() == null) return;
             java.io.File file = new java.io.File(System.getProperty("user.dir") + sub.getFilePath());
