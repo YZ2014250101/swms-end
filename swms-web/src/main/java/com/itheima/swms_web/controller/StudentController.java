@@ -66,6 +66,8 @@ public class StudentController {
     @GetMapping("/myInfo")
     public Result<Student> getInfo(HttpServletRequest request) {
         // 从JWT token中获取用户ID
+        System.out.println(request);
+
         Integer userId = JwtUtil.getCurrentUserId(request);
         if (userId == null) {
             return Result.fail(401, "未登录，请前往登录");
@@ -162,24 +164,6 @@ public class StudentController {
         Map<String, Object> map = new HashMap<>();
         map.put("msg", "退课成功");
         return Result.success(map);
-    }
-
-    @PostMapping("/doChangePassword")
-    public Result<Map<String, Object>> doChangePassword(String oldPassword, String newPassword, HttpServletRequest request) {
-        Integer userId = JwtUtil.getCurrentUserId(request);
-        if (userId == null) {
-            return Result.fail(401, "未登录，请前往登录");
-        }
-        int res = studentService.changePassword(userId, oldPassword, newPassword);
-        if (res == 1) {
-            Map<String, Object> map = new HashMap<>();
-            map.put("msg", "密码修改成功");
-            return Result.success(map);
-        } else if (res == 2) {
-            return Result.fail(400, "原密码错误");
-        } else {
-            return Result.fail(400, "修改失败");
-        }
     }
 
     @GetMapping("/announcementList")

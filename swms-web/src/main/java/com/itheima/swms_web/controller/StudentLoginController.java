@@ -36,7 +36,7 @@ public class StudentLoginController {
                 Student::getId,                   // 提取学生主键ID
                 "student"                         // 角色标识
         );
-
+        System.out.println(loginResult);
         // 账号密码错误
         if (loginResult == null) {
             return Result.fail(400, "学号或密码错误");

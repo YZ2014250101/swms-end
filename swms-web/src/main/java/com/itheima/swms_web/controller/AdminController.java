@@ -503,25 +503,6 @@ public class AdminController {
         }
     }
 
-    // 执行修改密码
-    @PostMapping("/doChangePassword")
-    public Result<Map<String, Object>> doChangePassword(String oldPassword, String newPassword, HttpServletRequest request) {
-        Integer userId = JwtUtil.getCurrentUserId(request);
-        if (userId == null) {
-            return Result.fail(401, "未登录，请前往登录");
-        }
-        int res = adminService.changePassword(userId, oldPassword, newPassword);
-        if (res == 1) {
-            Map<String, Object> map = new HashMap<>();
-            map.put("msg", "密码修改成功");
-            return Result.success(map);
-        } else if (res == 2) {
-            return Result.fail(400, "原密码错误");
-        } else {
-            return Result.fail(400, "修改失败");
-        }
-    }
-
     // ==================== 学期管理接口 ====================
 
     /**
