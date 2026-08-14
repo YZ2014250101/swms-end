@@ -1,11 +1,19 @@
 package com.itheima.swms_web.interceptor;
+import com.itheima.swms_web.entity.Admin;
+import com.itheima.swms_web.entity.Student;
+import com.itheima.swms_web.entity.Teacher;
+
 
 import com.itheima.swms_web.entity.VisitLog;
 import com.itheima.swms_web.mapper.VisitLogMapper;
+import com.itheima.swms_web.util.JwtUtil;
+import com.itheima.swms_web.service.AdminService;
+import com.itheima.swms_web.service.StudentService;
+import com.itheima.swms_web.service.TeacherService;
+
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -17,13 +25,19 @@ import org.springframework.lang.NonNull;
 
 /**
  * 网站访问记录拦截器
- * 记录每次HTTP请求到visit_log表
+ * 记录每次 /api/** 请求到 visit_log 表（前后端分离模式）
  */
 @Component
 public class VisitLogInterceptor implements HandlerInterceptor {
 
     @Resource
     private VisitLogMapper visitLogMapper;
+    @Resource
+    private StudentService studentService;
+    @Resource
+    private TeacherService teacherService;
+    @Resource
+    private AdminService adminService;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -33,25 +47,19 @@ public class VisitLogInterceptor implements HandlerInterceptor {
         try {
             String uri = request.getRequestURI();
 
-            // 排除静态资源
-            if (uri.startsWith("/css") || uri.startsWith("/js") || uri.startsWith("/images")
-                    || uri.startsWith("/fonts") || uri.startsWith("/uploads") || uri.equals("/favicon.ico")) {
+                    // =========新增：白名单接口不记录访问日志=========
+            if (uri.endsWith("/login")
+                    || uri.endsWith("/logout")
+                    || uri.contains("/captcha")) {
+                return true;
+            }
+            // 只记录 /api/** 接口请求（前后端分离后前端所有请求都走 /api/）
+            if (!uri.startsWith("/api/")) {
                 return true;
             }
 
-            // 排除非GET请求（POST表单提交等不记录）
-            if (!"GET".equalsIgnoreCase(request.getMethod())) {
-                return true;
-            }
-
-            // 排除AJAX/fetch请求：浏览器页面导航的Accept头包含text/html
-            String accept = request.getHeader("Accept");
-            if (accept == null || !accept.contains("text/html")) {
-                return true;
-            }
-
-            // 排除已知的API/校验接口
-            if (uri.contains("/checkLogin") || uri.contains("/logout")) {
+            // 排除健康检查
+            if (uri.equals("/api/health")) {
                 return true;
             }
 
@@ -61,43 +69,40 @@ public class VisitLogInterceptor implements HandlerInterceptor {
             log.setUrl(uri);
             log.setIp(getClientIp(request));
             log.setUserAgent(request.getHeader("User-Agent"));
-            log.setSessionId(request.getSession().getId());
-
-            // 获取登录用户信息
-            HttpSession session = request.getSession(false);
-            if (session != null) {
-                Object loginUser = session.getAttribute("loginUser");
-                if (loginUser != null) {
-                    String className = loginUser.getClass().getSimpleName().toLowerCase();
-                    log.setRole(className);
-                    // 根据角色获取业务编号（studentId/teacherId/adminId）
-                    String getterName = "get" + className.substring(0,1).toUpperCase() + className.substring(1) + "Id";
-                    try {
-                        java.lang.reflect.Method getId = loginUser.getClass().getMethod(getterName);
-                        Object id = getId.invoke(loginUser);
-                        if (id != null) log.setUserId(id.toString());
-                    } catch (Exception e) {
-                        // skip
-                    }
-                    
-                    // 获取用户名
-                    try {
-                        java.lang.reflect.Method m = loginUser.getClass().getMethod("getName");
-                        Object name = m.invoke(loginUser);
-                        if (name != null) log.setUsername(name.toString());
-                    } catch (Exception e) {
-                        try {
-                            java.lang.reflect.Method m = loginUser.getClass().getMethod("getUsername");
-                            Object name = m.invoke(loginUser);
-                            if (name != null) log.setUsername(name.toString());
-                        } catch (Exception ex) {
-                            // skip
-                        }
-                    }
+            // 从 JWT token 获取用户信息
+            Integer userId = JwtUtil.getCurrentUserId(request);
+            String role = JwtUtil.getCurrentRole(request);
+            
+            
+            if (userId != null) {
+                log.setUserId(String.valueOf(userId));
+                log.setRole(role);
+                // 根据角色查库获取用户姓名
+                String name = null;
+                switch (role == null ? "" : role) {
+                    case "student":
+                        Student stu = studentService.findById(userId);
+                        if (stu != null) name = stu.getName();
+                        break;
+                    case "teacher":
+                        Teacher tea = teacherService.findById(userId);
+                        if (tea != null) name = tea.getName();
+                        break;
+                    case "admin":
+                        Admin admin = adminService.findById(userId);
+                        if (admin != null) name = admin.getName();
+                        break;
                 }
+                log.setUsername(name);
             }
 
+            // 用 token 尾段作为会话标识（无 token 时为 null）
+            String token = JwtUtil.extractToken(request);
+            if (token != null && token.length() > 16) {
+                log.setSessionId(token.substring(token.length() - 16));
+            }
             visitLogMapper.insertVisitLog(log);
+            System.out.println(log);
         } catch (Exception e) {
             // 访问记录失败不影响正常请求
         }

@@ -3,7 +3,6 @@ import com.itheima.swms_web.entity.Course;
 import com.itheima.swms_web.entity.Grade;
 import com.itheima.swms_web.entity.Student;
 
-import com.itheima.swms_web.entity.Announcement;
 import com.itheima.swms_web.entity.Attendance;
 import com.itheima.swms_web.entity.Homework;
 import com.itheima.swms_web.entity.HomeworkSubmission;
@@ -13,7 +12,6 @@ import com.itheima.swms_web.service.StudentService;
 import com.itheima.swms_web.service.CourseService;
 import com.itheima.swms_web.service.SystemConfigService;
 import com.itheima.swms_web.service.SemesterService;
-import com.itheima.swms_web.service.AnnouncementService;
 import com.itheima.swms_web.service.GradeService;
 import com.itheima.swms_web.service.AttendanceService;
 import com.itheima.swms_web.service.HomeworkService;
@@ -51,8 +49,6 @@ public class StudentController {
     @Resource
     private SemesterService semesterService;
     @Resource
-    private AnnouncementService announcementService;
-    @Resource
     private GradeService gradeService;
     @Resource
     private AttendanceService attendanceService;
@@ -62,11 +58,10 @@ public class StudentController {
     private ExamScheduleService examScheduleService;
     @Resource
     private ScheduleService scheduleService;
-
+    //我的信息查询
     @GetMapping("/myInfo")
     public Result<Student> getInfo(HttpServletRequest request) {
         // 从JWT token中获取用户ID
-        System.out.println(request);
 
         Integer userId = JwtUtil.getCurrentUserId(request);
         if (userId == null) {
@@ -79,7 +74,7 @@ public class StudentController {
         // 直接返回学生实体，自动序列化JSON
         return Result.success(stu);
     }
-
+    //课程列表查询
     @GetMapping("/courseList")
     public Result<Map<String, Object>> courseList(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -95,7 +90,7 @@ public class StudentController {
         map.put("inSelectTimeRange", systemConfigService.isInSelectTimeRange());
         return Result.success(map);
     }
-
+    //选课
     @GetMapping("/selectCourse")
     public Result<Map<String, Object>> selectCourse(Integer courseId, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -133,7 +128,7 @@ public class StudentController {
             return Result.fail(400, msg);
         }
     }
-
+    //我的选课列表查询
     @GetMapping("/myCourse")
     public Result<Map<String, Object>> myCourse(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -150,7 +145,7 @@ public class StudentController {
         }
         return Result.success(map);
     }
-
+    //退课
     @GetMapping("/dropCourse")
     public Result<Map<String, Object>> dropCourse(Integer courseId, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -165,50 +160,7 @@ public class StudentController {
         map.put("msg", "退课成功");
         return Result.success(map);
     }
-
-    @GetMapping("/announcementList")
-    public Result<Map<String, Object>> announcementList(HttpServletRequest request) {
-        Integer userId = JwtUtil.getCurrentUserId(request);
-        if (userId == null) {
-            return Result.fail(401, "未登录，请前往登录");
-        }
-        List<Announcement> list = announcementService.findPublished();
-        Map<String, Object> map = new HashMap<>();
-        map.put("announcementList", list);
-        map.put("tab", "all");
-        return Result.success(map);
-    }
-
-    @GetMapping("/courseAnnouncementList")
-    public Result<Map<String, Object>> courseAnnouncementList(HttpServletRequest request) {
-        Integer userId = JwtUtil.getCurrentUserId(request);
-        if (userId == null) {
-            return Result.fail(401, "未登录，请前往登录");
-        }
-        List<Course> myCourses = courseService.getSelectedCourseByStudentId(userId);
-        List<Announcement> courseAnnouncements = new ArrayList<>();
-        for (Course course : myCourses) {
-            List<Announcement> anns = announcementService.findByCourseId(course.getId());
-            courseAnnouncements.addAll(anns);
-        }
-        Map<String, Object> map = new HashMap<>();
-        map.put("announcementList", courseAnnouncements);
-        map.put("myCourses", myCourses);
-        map.put("tab", "course");
-        return Result.success(map);
-    }
-
-    @GetMapping("/announcementDetail")
-    public Result<Map<String, Object>> announcementDetail(Integer id, HttpServletRequest request) {
-        Integer userId = JwtUtil.getCurrentUserId(request);
-        if (userId == null) {
-            return Result.fail(401, "未登录，请前往登录");
-        }
-        Map<String, Object> map = new HashMap<>();
-        map.put("announcement", announcementService.findById(id));
-        return Result.success(map);
-    }
-
+    //成绩列表查询
     @GetMapping("/gradeList")
     public Result<Map<String, Object>> gradeList(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -229,7 +181,7 @@ public class StudentController {
         map.put("allGrades", gradeList);
         return Result.success(map);
     }
-
+    //成绩详情查询
     @GetMapping("/gradeHistory")
     public Result<Map<String, Object>> gradeHistory(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -243,7 +195,7 @@ public class StudentController {
         map.put("gpaInfo", gpaInfo);
         return Result.success(map);
     }
-
+    //导出成绩
     @GetMapping("/exportGrade")
     public void exportGrade(HttpServletResponse response, HttpServletRequest request) {
         try {
@@ -286,7 +238,8 @@ public class StudentController {
             e.printStackTrace();
         }
     }
-
+    //申诉
+    //申诉申诉
     @GetMapping("/toAppeal")
     public Result<Map<String, Object>> toAppeal(Integer gradeId, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -298,7 +251,7 @@ public class StudentController {
         map.put("grade", grade);
         return Result.success(map);
     }
-
+    //提交申诉
     @PostMapping("/submitAppeal")
     public Result<Map<String, Object>> submitAppeal(Integer gradeId, String appealReason, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -314,7 +267,7 @@ public class StudentController {
             return Result.fail(400, "申诉原因不能为空");
         }
     }
-
+    //我的考勤
     @GetMapping("/myAttendance")
     public Result<Map<String, Object>> myAttendance(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -328,7 +281,7 @@ public class StudentController {
         map.put("stats", stats);
         return Result.success(map);
     }
-
+    //我的考勤统计
     @GetMapping("/attendanceStats")
     public Result<Map<String, Object>> attendanceStats(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -365,7 +318,7 @@ public class StudentController {
         map.put("attendanceList", attendanceList);
         return Result.success(map);
     }
-
+    //我的作业
     @GetMapping("/myHomework")
     public Result<Map<String, Object>> myHomework(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -377,7 +330,7 @@ public class StudentController {
         map.put("courseList", courseList);
         return Result.success(map);
     }
-
+    //课程下作业列表查询
     @GetMapping("/homeworkByCourse")
     public Result<Map<String, Object>> homeworkByCourse(@RequestParam Integer courseId, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -395,7 +348,7 @@ public class StudentController {
         map.put("homeworkList", homeworkList);
         return Result.success(map);
     }
-
+    //作业详情查询
     @GetMapping("/homeworkDetail")
     public Result<Map<String, Object>> homeworkDetail(@RequestParam Integer homeworkId, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -409,7 +362,7 @@ public class StudentController {
         map.put("submission", sub);
         return Result.success(map);
     }
-
+    //提交作业
     @GetMapping("/submitHomework")
     public Result<Map<String, Object>> submitHomework(@RequestParam Integer homeworkId, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -425,7 +378,7 @@ public class StudentController {
         map.put("isOverdue", isOverdue);
         return Result.success(map);
     }
-
+    //提交作业
     @PostMapping("/doSubmitHomework")
     public Result<Map<String, Object>> doSubmitHomework(@RequestParam Integer homeworkId,
                                     @RequestParam(required = false) String content,
@@ -474,8 +427,8 @@ public class StudentController {
         }
         return Result.success(map);
     }
-
-    @GetMapping("/downloadHomework")
+    //下载作业
+       @GetMapping("/downloadHomework")
     public void downloadHomework(@RequestParam Integer homeworkId, HttpServletResponse response) {
         try {
             Homework hw = homeworkService.findById(homeworkId);
@@ -490,7 +443,7 @@ public class StudentController {
             e.printStackTrace();
         }
     }
-
+    //考试安排列表查询
     @GetMapping("/examScheduleList")
     public Result<Map<String, Object>> examScheduleList(HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);
@@ -502,7 +455,7 @@ public class StudentController {
         map.put("examList", examList);
         return Result.success(map);
     }
-
+    //考试安排详情查询
     @GetMapping("/examScheduleByDate")
     public Result<Map<String, Object>> examScheduleByDate(@RequestParam(required = false) String examDate,
                                       HttpServletRequest request) {
@@ -521,7 +474,7 @@ public class StudentController {
         map.put("examDate", examDate);
         return Result.success(map);
     }
-
+    //我的课表
     @GetMapping("/mySchedule")
     public Result<Map<String, Object>> mySchedule(
             @RequestParam(required = false) Integer week,

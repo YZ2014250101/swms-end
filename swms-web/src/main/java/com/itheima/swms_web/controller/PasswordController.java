@@ -1,5 +1,6 @@
 package com.itheima.swms_web.controller;
 
+import com.itheima.swms_web.dto.PasswordDTO;
 import com.itheima.swms_web.service.AdminService;
 import com.itheima.swms_web.service.StudentService;
 import com.itheima.swms_web.service.TeacherService;
@@ -8,9 +9,10 @@ import com.itheima.swms_web.util.Result;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,7 +22,7 @@ import java.util.Map;
  * 根据JWT token中的role自动调用对应角色的Service
  */
 @RestController
-@RequestMapping("/api/password")
+@RequestMapping("/api/common/password")
 public class PasswordController {
 
     @Resource
@@ -36,19 +38,24 @@ public class PasswordController {
      * @param oldPassword 原密码
      * @param newPassword 新密码
      */
-    @PostMapping("/change")
-    public Result<Map<String, Object>> changePassword(String oldPassword, String newPassword,
-                                                      HttpServletRequest request) {
-        // 1. 从JWT获取用户ID和角色
+    // 规范：修改资源用 @PutMapping，路径统一为 /password/change    
+    @PutMapping("/change")
+    public Result<Map<String, Object>> changePassword(
+            @RequestBody PasswordDTO dto,
+            HttpServletRequest request
+    ) {
         Integer userId = JwtUtil.getCurrentUserId(request);
         if (userId == null) {
             return Result.fail(401, "未登录，请前往登录");
         }
         String role = JwtUtil.getCurrentRole(request);
+        // 直接从DTO拿前端JSON数据
+        String oldPassword = dto.getOldPassword();
+        String newPassword = dto.getNewPassword();
 
-        // 2. 根据角色调用对应Service修改密码
         int res;
-        switch (role == null ? "" : role) {
+        String userRole = role == null ? "" : role;
+        switch (userRole) {
             case "student":
                 res = studentService.changePassword(userId, oldPassword, newPassword);
                 break;
@@ -62,10 +69,9 @@ public class PasswordController {
                 return Result.fail(403, "未知角色，无法修改密码");
         }
 
-        // 3. 统一处理返回结果
         if (res == 1) {
             Map<String, Object> map = new HashMap<>();
-            map.put("msg", "密码修改成功");
+            map.put("msg", "密码修改成功，请重新登录");
             return Result.success(map);
         } else if (res == 2) {
             return Result.fail(400, "原密码错误");

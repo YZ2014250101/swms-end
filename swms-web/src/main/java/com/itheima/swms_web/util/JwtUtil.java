@@ -80,6 +80,15 @@ public class JwtUtil {
         return claims.get("role", String.class);
     }
 
+    /**
+     * 从token中获取学号，类型是varchar
+     */
+    public static String getUserIdStr(String token) {
+        Claims claims = parseToken(token);
+        if (claims == null) return null;
+        return claims.get("userId", String.class);
+    }
+    
     // ===================== 验证token =====================
     /**
      * 验证token是否有效
@@ -118,5 +127,14 @@ public class JwtUtil {
         String token = extractToken(request);
         if (token == null) return null;
         return getRole(token);
+    }
+
+    /**
+     * 从当前请求中获取学号，类型是varchar
+     */
+    public static String getCurrentUserIdStr(HttpServletRequest request) {
+        String token = extractToken(request);
+        if (token == null) return null;
+        return getUserIdStr(token);
     }
 }

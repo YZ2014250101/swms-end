@@ -287,20 +287,6 @@ public class TeacherController {
         return Result.success(map);
     }
 
-    /**
-     * 查看公告详情
-     */
-    @GetMapping("/announcementDetail")
-    public Result<Map<String, Object>> announcementDetail(Integer id, HttpServletRequest request){
-        Integer userId = JwtUtil.getCurrentUserId(request);
-        if (userId == null) {
-            return Result.fail(401, "未登录，请前往登录");
-        }
-        Map<String, Object> map = new HashMap<>();
-        map.put("announcement", announcementService.findById(id));
-        return Result.success(map);
-    }
-
     // ==================== 选课学生管理接口 ====================
 
     /**

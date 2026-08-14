@@ -23,9 +23,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         // 健康检查、登录、注册、检查登录状态不需要token
                         "/api/health",
-                        "/api/student/doLogin","/api/student/doRegister","/api/student/checkLogin",
-                        "/api/teacher/doLogin","/api/teacher/doRegister","/api/teacher/checkLogin",
-                        "/api/admin/doLogin","/api/admin/checkLogin"
+                        "/api/login",
+                        "/api/register",
+                        "/api/checkLogin"
                 );
 
         // 访问记录拦截器（拦截所有请求）

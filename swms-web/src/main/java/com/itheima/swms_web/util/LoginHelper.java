@@ -39,12 +39,15 @@ public class LoginHelper {
         if (user == null) {
             return null;
         }
+        System.out.println(user);
+        
         // 校验通过，签发JWT token
         String token = JwtUtil.generateToken(idExtractor.apply(user), role);
         Map<String, Object> result = new HashMap<>();
         result.put("user", user);
         result.put("token", token);
         result.put("role", role);
+        
         return result;
     }
 }

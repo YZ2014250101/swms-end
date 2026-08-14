@@ -939,6 +939,7 @@ public class AdminController {
     /**
      * 取消公告置顶
      */
+    
     @GetMapping("/cancelTopAnnouncement")
     public Result<Map<String, Object>> cancelTopAnnouncement(Integer id, HttpServletRequest request) {
         Integer userId = JwtUtil.getCurrentUserId(request);

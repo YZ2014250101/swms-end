@@ -7,8 +7,10 @@ import org.springframework.lang.NonNull;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * JWT拦截器：校验请求头中的Authorization token
- * 验证通过后将userId和role存入request属性，供Controller使用
+ * JWT统一拦截器
+ * 1. 放行登录、注销、验证码接口，无需Token校验
+ * 2. 校验Token有效性，未登录返回401
+ * 3. 根据JWT解析的role做接口访问权限控制（替代旧Session拦截器）
  */
 public class JwtInterceptor implements HandlerInterceptor {
 
@@ -17,10 +19,17 @@ public class JwtInterceptor implements HandlerInterceptor {
                              @NonNull HttpServletResponse response,
                              @NonNull Object handler) throws Exception {
 
-        // 从请求头提取token
-        String token = JwtUtil.extractToken(request);
+        String uri = request.getRequestURI();
 
-        // token为空或无效，返回401 JSON
+        // ========== 1. 白名单放行：无需登录校验的接口 ==========
+        if (uri.endsWith("/login")
+                || uri.endsWith("/logout")
+                || uri.contains("/captcha")) {
+            return true;
+        }
+
+        // ========== 2. 校验JWT Token是否有效 ==========
+        String token = JwtUtil.extractToken(request);
         if (token == null || !JwtUtil.validateToken(token)) {
             response.setStatus(401);
             response.setContentType("application/json;charset=UTF-8");
@@ -28,12 +37,47 @@ public class JwtInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // 验证通过，将userId和role存入request属性，Controller可通过request.getAttribute获取
+        // 解析token中的用户ID和角色
         Integer userId = JwtUtil.getUserId(token);
         String role = JwtUtil.getRole(token);
         request.setAttribute("userId", userId);
         request.setAttribute("role", role);
+        System.out.println("当前用户角色：" + role);
+        
+        // ========== 3. 角色权限访问控制 ==========
+        // 学生仅允许访问 包含 /student/ 的接口
+        if ("student".equals(role)) {
+            if (!uri.contains("/student/")) {
+                return noPermission(response);
+            }
+        }
+        // 教师仅允许访问 包含 /teacher/ 的接口
+        else if ("teacher".equals(role)) {
+            if (!uri.contains("/teacher/")) {
+                return noPermission(response);
+            }
+        }
+        // 管理员仅允许访问 包含 /admin/ 的接口
+        else if ("admin".equals(role)) {
+            if (!uri.contains("/admin/")) {
+                return noPermission(response);
+            }
+        }
+        // 未知角色直接拒绝
+        else {
+            return noPermission(response);
+        }
 
         return true;
+    }
+
+    /**
+     * 封装无权限返回JSON（前端Vue接收）
+     */
+    private boolean noPermission(HttpServletResponse response) throws Exception {
+        response.setStatus(403);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":403,\"msg\":\"当前账号无权限访问该资源\",\"data\":null}");
+        return false;
     }
 }
