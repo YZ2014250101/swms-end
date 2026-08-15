@@ -22,14 +22,23 @@ public class JwtInterceptor implements HandlerInterceptor {
         String uri = request.getRequestURI();
 
         // ========== 1. 白名单放行：无需登录校验的接口 ==========
+        // 放行登录、注销、验证码接口
+        // 放行 /api/ai/ask 接口，用于调用AI Agent服务
         if (uri.endsWith("/login")
                 || uri.endsWith("/logout")
-                || uri.contains("/captcha")) {
+                || uri.contains("/captcha")
+                || uri.contains("/api/ai/ask")
+                || uri.contains("/api/ai/aiPage")) {
             return true;
         }
-
+        
         // ========== 2. 校验JWT Token是否有效 ==========
         String token = JwtUtil.extractToken(request);
+        //新增打印，看后端拿到的Authorization头原始内容
+        String authHeader = request.getHeader("Authorization");
+        System.out.println("====Spring拦截器====");
+        System.out.println("原始Authorization头："+authHeader);
+        System.out.println("extractToken解析出来token："+token);     
         if (token == null || !JwtUtil.validateToken(token)) {
             response.setStatus(401);
             response.setContentType("application/json;charset=UTF-8");
@@ -42,24 +51,23 @@ public class JwtInterceptor implements HandlerInterceptor {
         String role = JwtUtil.getRole(token);
         request.setAttribute("userId", userId);
         request.setAttribute("role", role);
-        System.out.println("当前用户角色：" + role);
         
         // ========== 3. 角色权限访问控制 ==========
-        // 学生仅允许访问 包含 /student/ 的接口
+        // 学生仅允许访问 包含 /student/ 和/common/ 的接口
         if ("student".equals(role)) {
-            if (!uri.contains("/student/")) {
+            if (!uri.contains("/student/") && !uri.contains("/common/")) {
                 return noPermission(response);
             }
         }
-        // 教师仅允许访问 包含 /teacher/ 的接口
+        // 教师仅允许访问 包含 /teacher/ 和/common/ 的接口
         else if ("teacher".equals(role)) {
-            if (!uri.contains("/teacher/")) {
+            if (!uri.contains("/teacher/") && !uri.contains("/common/")) {
                 return noPermission(response);
             }
         }
-        // 管理员仅允许访问 包含 /admin/ 的接口
+        // 管理员仅允许访问 包含 /admin/ 和/common/ 的接口
         else if ("admin".equals(role)) {
-            if (!uri.contains("/admin/")) {
+            if (!uri.contains("/admin/") && !uri.contains("/common/")) {    
                 return noPermission(response);
             }
         }

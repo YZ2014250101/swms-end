@@ -22,3 +22,4 @@ mybatis:
     map-underscore-to-camel-case: true
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.itheima.swms_web.entity
+

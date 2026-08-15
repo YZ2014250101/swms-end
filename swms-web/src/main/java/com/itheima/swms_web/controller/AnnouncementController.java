@@ -25,7 +25,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * 仅提供"查看"功能，发布/审核/删除等管理功能仍在各自角色Controller中
  */
 @RestController
-@RequestMapping("/api/announcement")
+@RequestMapping("/api/common/announcement")
 public class AnnouncementController {
 
     @Resource

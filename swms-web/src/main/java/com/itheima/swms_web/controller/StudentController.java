@@ -296,25 +296,32 @@ public class StudentController {
                 byCourse.computeIfAbsent(a.getCourseId(), k -> new ArrayList<>()).add(a);
             }
         }
-        Map<Integer, Map<String, Object>> courseStats = new LinkedHashMap<>();
+
+        // ✅ 修改：使用List，不要用Map
+        List<Map<String, Object>> courseStatsList = new ArrayList<>();
         for (Map.Entry<Integer, List<Attendance>> entry : byCourse.entrySet()) {
+            int courseId = entry.getKey();
             int total = entry.getValue().size();
             int absent = (int) entry.getValue().stream().filter(a -> a.getStatus() == 4).count();
             int late = (int) entry.getValue().stream().filter(a -> a.getStatus() == 2).count();
             int normal = (int) entry.getValue().stream().filter(a -> a.getStatus() == 1).count();
+            // 你前端字段叫 attend，后端这里是 normal，要对应上！
             double rate = total > 0 ? Math.round((total - absent) * 100.0 / total * 100.0) / 100.0 : 0;
             Map<String, Object> cs = new HashMap<>();
+            cs.put("courseId", courseId); // 补上courseId，前端下拉筛选要用
             cs.put("courseName", entry.getValue().get(0).getCourseName());
             cs.put("total", total);
-            cs.put("normal", normal);
+            cs.put("attend", normal);   // 前端模板 prop="attend"，这里必须是 attend，不是 normal
             cs.put("late", late);
             cs.put("absent", absent);
+            cs.put("early",0); // 你页面有早退列，补上字段
             cs.put("rate", rate);
-            courseStats.put(entry.getKey(), cs);
+            courseStatsList.add(cs);
         }
+
         Map<String, Object> map = new HashMap<>();
         map.put("stats", stats);
-        map.put("courseStats", courseStats);
+        map.put("courseStats", courseStatsList); // ✅ 放入List，输出JSON数组
         map.put("attendanceList", attendanceList);
         return Result.success(map);
     }

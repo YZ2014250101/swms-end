@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI助手</title>
+    <style>
+        textarea {width:600px;height:100px;padding:8px;}
+        #answer{white-space: pre-wrap;width:600px;padding:10px;border:1px solid #ccc;min-height:120px;margin-top:10px;}
+    </style>
+</head>
+<body>
+<h2>学生系统AI助手</h2>
+<textarea id="question" placeholder="请输入你的问题"></textarea>
+<br>
+<button onclick="sendAi()">发送提问</button>
+<div id="answer"></div>
+
+<script>
+async function sendAi(){
+    const q = document.getElementById("question").value;
+    const resDom = document.getElementById("answer");
+    resDom.innerText = "正在请求AI...";
+    const token = localStorage.getItem("token");
+    try{
+        const resp = await fetch("/api/ai/ask",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "token": token
+            },
+            body:JSON.stringify({question:q})
+        });
+        const text = await resp.text();
+        resDom.innerText = text;
+    }catch(e){
+        resDom.innerText = "请求异常："+e;
+        console.error(e);
+    }
+}
+</script>
+</body>
+</html>
