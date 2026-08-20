@@ -16,6 +16,7 @@ spring:
     prefix: classpath:/templates/
     suffix: .html
     encoding: UTF-8
+  
 # MyBatis配置
 mybatis:
   configuration:

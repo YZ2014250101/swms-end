@@ -102,7 +102,6 @@ public class VisitLogInterceptor implements HandlerInterceptor {
                 log.setSessionId(token.substring(token.length() - 16));
             }
             visitLogMapper.insertVisitLog(log);
-            System.out.println(log);
         } catch (Exception e) {
             // 访问记录失败不影响正常请求
         }

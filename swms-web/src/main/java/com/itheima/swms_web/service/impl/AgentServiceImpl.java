@@ -30,21 +30,20 @@ public class AgentServiceImpl implements AgentService {
      * @return AI输出文本
      */
     @Override
-    public String callAiAgent(String userInput,String token) {
-        String url = "http://127.0.0.1:8000/api/agent/chat";
+    public String callAiAgent(String userInput,String sessionId, String token) {
+        String url = "http://127.0.0.1:8000/agent/chat";
         AgentRequestDTO req = new AgentRequestDTO();
         req.setUser_input(userInput);
-
+        req.setSession_id(sessionId);
+        
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        // ✅传递纯净jwt，不带Bearer
-        headers.set("token", token);
+        headers.set("authorization", token);
 
         HttpEntity<AgentRequestDTO> entity = new HttpEntity<>(req, headers);
         AgentResponseDTO resp = restTemplate.postForObject(url, entity, AgentResponseDTO.class);
 
         if (resp != null && resp.getCode() != null && resp.getCode() == 200) {
-            System.out.println(resp.getData().getAnswer());
             return resp.getData().getAnswer().trim();
         }
         return "AI智能体调用失败，请检查Python服务是否启动";

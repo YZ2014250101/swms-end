@@ -29,4 +29,6 @@ public interface StudentMapper {
     Student selectByStudentId(String studentId);
     //修改密码
     void updatePassword(Integer id, String newPassword);
+    //根据姓名查询学生
+    List<Student> selectByName(String name);
 }

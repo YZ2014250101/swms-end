@@ -82,4 +82,10 @@
         set password = #{newPassword}
         where id = #{id}
     </update>
+    <!-- 根据姓名查询学生 -->
+    <select id="selectByName" resultType="Student">
+        select id,studentId,username,password,name,age,gender,major,status
+        from student
+        where name like #{name}
+    </select>
 </mapper>

@@ -24,4 +24,6 @@ public interface StudentService {
     int changePassword(Integer id, String oldPassword, String newPassword);
     //excel导入名单
     int importExcel(MultipartFile file) throws Exception;
+    //根据姓名查询学生
+    List<Student> findByName(String name);
 }

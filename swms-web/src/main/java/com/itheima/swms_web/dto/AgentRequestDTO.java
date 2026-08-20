@@ -11,4 +11,6 @@ public class AgentRequestDTO {
     private String user_input;
     // 认证token
     private String token;
+    // 会话id
+    private String session_id;
 }

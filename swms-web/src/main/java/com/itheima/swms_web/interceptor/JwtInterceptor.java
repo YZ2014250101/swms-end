@@ -3,6 +3,9 @@ package com.itheima.swms_web.interceptor;
 import com.itheima.swms_web.util.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.util.Enumeration;
+
 import org.springframework.lang.NonNull;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -18,7 +21,6 @@ public class JwtInterceptor implements HandlerInterceptor {
     public boolean preHandle(@NonNull HttpServletRequest request,
                              @NonNull HttpServletResponse response,
                              @NonNull Object handler) throws Exception {
-
         String uri = request.getRequestURI();
 
         // ========== 1. 白名单放行：无需登录校验的接口 ==========
@@ -27,18 +29,15 @@ public class JwtInterceptor implements HandlerInterceptor {
         if (uri.endsWith("/login")
                 || uri.endsWith("/logout")
                 || uri.contains("/captcha")
-                || uri.contains("/api/ai/ask")
-                || uri.contains("/api/ai/aiPage")) {
+            ) {
             return true;
         }
         
         // ========== 2. 校验JWT Token是否有效 ==========
         String token = JwtUtil.extractToken(request);
         //新增打印，看后端拿到的Authorization头原始内容
-        String authHeader = request.getHeader("Authorization");
-        System.out.println("====Spring拦截器====");
-        System.out.println("原始Authorization头："+authHeader);
-        System.out.println("extractToken解析出来token："+token);     
+        System.out.println("Authorization头原始内容："+request.getHeader("Authorization"));
+
         if (token == null || !JwtUtil.validateToken(token)) {
             response.setStatus(401);
             response.setContentType("application/json;charset=UTF-8");

@@ -80,7 +80,7 @@ public class StudentServiceImpl implements StudentService {
     }
 
     @Override
-    //修改密码（需验证原密码）
+    //修改密码（需验证原密码）  
     public int changePassword(Integer id, String oldPassword, String newPassword) {
         Student student = studentMapper.selectStudentById(id);
         if(student == null){
@@ -137,6 +137,12 @@ public class StudentServiceImpl implements StudentService {
         }
         return saveList.size();
     }
+    
+    @Override
+    //根据姓名查询学生
+    public List<Student> findByName(String name) {
+        return studentMapper.selectByName(name);
+    }
 
     // 单元格通用读取工具方法，放在同一个类里
     public static String getCellValue(Cell cell){
@@ -157,4 +163,5 @@ public class StudentServiceImpl implements StudentService {
             default -> "";
         };
     }
+
 }
