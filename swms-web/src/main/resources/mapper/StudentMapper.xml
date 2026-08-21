@@ -26,7 +26,6 @@
         update student set
             studentId=#{studentId},
             username=#{username},
-            password=#{password},
             name=#{name},
             age=#{age},
             gender=#{gender},
