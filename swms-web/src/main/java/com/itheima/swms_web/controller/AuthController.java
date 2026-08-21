@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 /**
  * 统一认证接口（学生/教师/管理员共用）
@@ -46,7 +47,7 @@ public class AuthController {
      * @param role 角色：student / teacher / admin
      */
     @PostMapping("/login")
-    public Result<Map<String, Object>> login(@RequestBody LoginDTO dto, HttpServletRequest request) {
+    public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto, HttpServletRequest request) {
         // 从dto中取值
         String username = dto.getUsername();
         
