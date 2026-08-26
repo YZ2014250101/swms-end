@@ -16,7 +16,11 @@ spring:
     prefix: classpath:/templates/
     suffix: .html
     encoding: UTF-8
-  
+  # 分页助手
+  pagehelper:
+    helper-dialect: mysql
+    reasonable: true
+    support-methods-arguments: true
 # MyBatis配置
 mybatis:
   configuration:
